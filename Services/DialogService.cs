@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -582,6 +583,59 @@ public class DialogService : IDialogService
         };
 
         await dlg.ShowAsync();
+    }
+
+    public async Task ShowMonthlyBudgetDialogAsync()
+    {
+        if (CurrentXamlRoot == null) return;
+
+        decimal currentBudget = 15_000_000m;
+        string savedBudget = _financeService.GetSetting("Monthly_Budget_Target", "15000000");
+        if (decimal.TryParse(savedBudget, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsedBudget) && parsedBudget > 0)
+        {
+            currentBudget = parsedBudget;
+        }
+
+        var stack = new StackPanel { Spacing = 12, Width = 340 };
+        stack.Children.Add(new TextBlock
+        {
+            Text = "Dùng để theo dõi tiến độ chi tiêu tháng và cảnh báo ngân sách trên trang Tổng quan.",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.75
+        });
+
+        var budgetBox = new TextBox
+        {
+            Header = "Hạn mức chi tiêu tháng (VND)",
+            PlaceholderText = "Ví dụ: 15,000,000",
+            Text = currentBudget.ToString("N0", CultureInfo.InvariantCulture)
+        };
+        stack.Children.Add(budgetBox);
+
+        var dlg = new ContentDialog
+        {
+            XamlRoot = CurrentXamlRoot,
+            RequestedTheme = DialogTheme,
+            Title = "Thiết lập hạn mức chi tiêu tháng",
+            PrimaryButtonText = "Lưu hạn mức",
+            CloseButtonText = "Hủy",
+            DefaultButton = ContentDialogButton.Primary,
+            Content = stack
+        };
+
+        var result = await dlg.ShowAsync();
+        if (result != ContentDialogResult.Primary) return;
+
+        if (!Formatters.TryParseCurrency(budgetBox.Text, out decimal amount) || amount <= 0)
+        {
+            await ShowMessageAsync("Lỗi dữ liệu", "Hạn mức chi tiêu tháng phải là số dương lớn hơn 0.");
+            return;
+        }
+
+        _financeService.SetSetting("Monthly_Budget_Target", amount.ToString(CultureInfo.InvariantCulture));
+        _financeService.NotifyDataChanged();
+        await ShowMessageAsync("Đã lưu hạn mức", $"Hạn mức chi tiêu tháng mới là {Formatters.Currency(amount)}.");
     }
 
     public async Task<string?> PickSaveDatabaseFileAsync()

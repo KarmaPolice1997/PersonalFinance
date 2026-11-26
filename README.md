@@ -13,7 +13,7 @@
   * Thêm, sửa, xóa giao dịch kèm chọn ngày (`CalendarDatePicker`).
   * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa.
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
-  * Tùy chỉnh hạn mức chi tiêu tháng trong Cài đặt.
+  * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trong Sổ giao dịch.
 * **Động cơ SQLite Native (`winsqlite3.dll`):** Sử dụng các câu lệnh chuẩn bị sẵn (prepared statements), tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db`.
 * **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng trước khi phục hồi.
 
@@ -52,9 +52,9 @@ PersonalFinance/
 │   ├── ViewModelBase.cs            # Tự động đồng bộ dữ liệu qua DataChanged & DispatcherQueue
 │   ├── ShellViewModel.cs           # Điều hướng trang & tìm kiếm chuyển tiếp
 │   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, thông báo & bố cục
-│   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc & CRUD giao dịch
+│   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc, hạn mức tháng & CRUD giao dịch
 │   ├── AccountsViewModel.cs        # Quản lý ví / thẻ & tổng tài sản
-│   └── SettingsViewModel.cs        # Giao diện, hạn mức tháng, danh mục & sao lưu/phục hồi
+│   └── SettingsViewModel.cs        # Giao diện & sao lưu/phục hồi CSDL
 └── Views/
     ├── DashboardPage.xaml(.cs)     # Trang Tổng quan
     ├── TransactionsPage.xaml(.cs)  # Trang Sổ giao dịch (ListView ảo hóa)

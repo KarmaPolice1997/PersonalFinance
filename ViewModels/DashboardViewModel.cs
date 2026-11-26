@@ -57,6 +57,21 @@ public partial class DashboardViewModel : ViewModelBase
     public partial string MemberLevel { get; set; } = "Mới bắt đầu";
 
     [ObservableProperty]
+    public partial Brush MemberLevelBrush { get; set; } = Formatters.MintBrush;
+
+    [ObservableProperty]
+    public partial string BudgetInsightText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string BudgetInsightGlyph { get; set; } = "\uE73E";
+
+    [ObservableProperty]
+    public partial Brush BudgetInsightBrush { get; set; } = Formatters.MintBrush;
+
+    [ObservableProperty]
+    public partial Brush BudgetInsightBgBrush { get; set; } = Formatters.MintBgBrush;
+
+    [ObservableProperty]
     public partial string LimitSpentText { get; set; } = "0 đ ";
 
     [ObservableProperty]
@@ -152,14 +167,33 @@ public partial class DashboardViewModel : ViewModelBase
         SpentTargetText = "/ " + Formatters.CompactCurrency(monthlyTarget) + " đ";
 
         double ratio = monthlyTarget > 0 ? (double)(monthlyExpense / monthlyTarget) : 0;
-        MemberLevel = ratio switch
-        {
-            < 0.25 => "Tiết kiệm xuất sắc",
-            < 0.6 => "Chi tiêu hợp lý",
-            < 0.85 => "Đạt mức tiêu chuẩn",
-            < 1.0 => "Sắp chạm hạn mức",
-            _ => "Vượt hạn mức chi tiêu"
-        };
+        decimal remaining = monthlyTarget - monthlyExpense;
+        string levelLabel = remaining < 0m
+            ? "Vượt hạn mức chi tiêu"
+            : remaining == 0m
+                ? "Đã chạm hạn mức"
+                : ratio switch
+                {
+                    < 0.25 => "Tiết kiệm xuất sắc",
+                    < 0.6 => "Chi tiêu hợp lý",
+                    < 0.85 => "Đạt mức tiêu chuẩn",
+                    _ => "Sắp chạm hạn mức"
+                };
+        MemberLevel = $"{levelLabel} ({ratio * 100:0.#}%)";
+
+        string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
+        BudgetInsightText = $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}";
+
+        var (insightBrush, insightBgBrush, insightGlyph) = (remaining <= 0m || ratio >= 0.85)
+            ? (Formatters.RedBrush, Formatters.RedBgBrush, "\uE7BA")
+            : ratio >= 0.6
+                ? (Formatters.PurpleBrush, Formatters.PurpleBgBrush, "\uE946")
+                : (Formatters.MintBrush, Formatters.MintBgBrush, "\uE73E");
+
+        MemberLevelBrush = insightBrush;
+        BudgetInsightBrush = insightBrush;
+        BudgetInsightBgBrush = insightBgBrush;
+        BudgetInsightGlyph = insightGlyph;
 
         // 4. Limit Progress
         LimitSpentText = Formatters.CompactCurrency(monthlyExpense) + " đ ";
@@ -354,16 +388,30 @@ public partial class DashboardViewModel : ViewModelBase
         LayoutResetRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private static string BuildBudgetRemainingDetail(decimal monthlyTarget, decimal monthlyExpense)
+    {
+        decimal remaining = monthlyTarget - monthlyExpense;
+        return remaining switch
+        {
+            > 0m => $"Còn có thể chi {Formatters.Currency(remaining)} trước khi đạt hạn mức.",
+            0m => "Đã chạm đúng hạn mức chi tiêu tháng này.",
+            _ => $"Đã vượt hạn mức {Formatters.Currency(-remaining)} trong tháng này."
+        };
+    }
+
     private void BuildNotifications(decimal monthlyExpense, decimal monthlyTarget, double ratio, decimal weekTotal)
     {
         Notifications.Clear();
 
         // 1. Budget alert
+        decimal remaining = monthlyTarget - monthlyExpense;
+        string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
+
         if (ratio >= 0.85)
         {
             Notifications.Add(new NotificationItem(
-                "Cảnh báo hạn mức chi tiêu",
-                $"Bạn đã chi {Formatters.Currency(monthlyExpense)} ({ratio * 100:0.#}% hạn mức tháng).",
+                remaining < 0m ? "Cảnh báo vượt hạn mức chi tiêu" : "Cảnh báo hạn mức chi tiêu",
+                $"Bạn đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
                 "Tháng này",
                 "\uE7BA",
                 Formatters.RedBrush,
@@ -374,7 +422,7 @@ public partial class DashboardViewModel : ViewModelBase
         {
             Notifications.Add(new NotificationItem(
                 "Ngân sách trong tầm kiểm soát",
-                $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%).",
+                $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
                 "Tháng này",
                 "\uE73E",
                 Formatters.MintBrush,

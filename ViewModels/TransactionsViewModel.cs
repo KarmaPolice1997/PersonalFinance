@@ -184,6 +184,12 @@ public partial class TransactionsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    public async Task SetMonthlyBudgetAsync()
+    {
+        await _dialogService.ShowMonthlyBudgetDialogAsync();
+    }
+
+    [RelayCommand]
     public async Task DeleteTransactionAsync(string id)
     {
         bool confirm = await _dialogService.ShowConfirmAsync("Xác nhận xóa", "Bạn có chắc chắn muốn xóa giao dịch này không?");

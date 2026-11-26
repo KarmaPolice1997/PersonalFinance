@@ -257,34 +257,50 @@
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="16">
                                 <TextBlock Text="Cấp độ tài chính cá nhân" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
 
-                                <Grid Margin="0,4,0,0">
-                                    <StackPanel Spacing="4">
+                                <Grid Margin="0,4,0,0" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Spacing="4">
                                         <TextBlock Text="Trạng thái chi tiêu tháng" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         <TextBlock Text="{x:Bind ViewModel.MemberLevel, Mode=OneWay}"
                                                    FontSize="18" FontWeight="Bold"
-                                                   Foreground="{ThemeResource AccentPurpleTextBrush}"/>
+                                                   Foreground="{x:Bind ViewModel.MemberLevelBrush, Mode=OneWay}"
+                                                   TextWrapping="Wrap"/>
                                     </StackPanel>
 
-                                    <StackPanel HorizontalAlignment="Right" Spacing="4">
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
                                         <TextBlock Text="Đã chi / Ngân sách tháng" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" HorizontalAlignment="Right"/>
-                                        <TextBlock FontSize="15" Margin="0,2,0,0">
+                                        <TextBlock FontSize="15" Margin="0,2,0,0" HorizontalAlignment="Right">
                                             <Run Text="{x:Bind ViewModel.SpentAmountText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
                                             <Run Text="{x:Bind ViewModel.SpentTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         </TextBlock>
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- Helpful Insights Banner -->
-                                <Border Background="{ThemeResource AccentMintBgBrush}"
+                                <!-- Dynamic Budget Insights Banner -->
+                                <Border Background="{x:Bind ViewModel.BudgetInsightBgBrush, Mode=OneWay}"
                                         CornerRadius="14" Padding="20,12"
-                                        BorderBrush="{ThemeResource AccentMintBrush}" BorderThickness="1">
-                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <FontIcon Glyph="&#xEB9D;" FontSize="16" Foreground="{ThemeResource AccentMintTextBrush}"/>
-                                        <TextBlock Text="Số dư và các khoản chi tiêu được cập nhật tự động thời gian thực từ cơ sở dữ liệu."
+                                        BorderBrush="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}" BorderThickness="1">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Grid.Column="0"
+                                                  Glyph="{x:Bind ViewModel.BudgetInsightGlyph, Mode=OneWay}"
+                                                  FontSize="16"
+                                                  Foreground="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}"
+                                                  VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{x:Bind ViewModel.BudgetInsightText, Mode=OneWay}"
                                                    FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource AccentMintTextBrush}"
-                                                   TextWrapping="Wrap"/>
-                                    </StackPanel>
+                                                   Foreground="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
                                 </Border>
                             </StackPanel>
 

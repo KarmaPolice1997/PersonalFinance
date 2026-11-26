@@ -11,6 +11,7 @@ public interface IDialogService
     Task<Account?> ShowAddAccountDialogAsync();
     Task<Account?> ShowEditAccountDialogAsync(Account existing);
     Task ShowManageCategoriesDialogAsync();
+    Task ShowMonthlyBudgetDialogAsync();
     Task<string?> PickSaveDatabaseFileAsync();
     Task<string?> PickOpenDatabaseFileAsync();
 }
