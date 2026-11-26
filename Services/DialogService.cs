@@ -368,14 +368,11 @@ public class DialogService : IDialogService
             return null;
         }
 
-        if (!string.IsNullOrWhiteSpace(balanceBox.Text) && !Formatters.TryParseCurrency(balanceBox.Text, out decimal initialBal))
+        decimal initialBal = 0m;
+        if (!string.IsNullOrWhiteSpace(balanceBox.Text) && !Formatters.TryParseCurrency(balanceBox.Text, out initialBal))
         {
             await ShowMessageAsync("Lỗi dữ liệu", "Số dư ban đầu không hợp lệ.");
             return null;
-        }
-        else if (string.IsNullOrWhiteSpace(balanceBox.Text))
-        {
-            initialBal = 0m;
         }
 
         try
