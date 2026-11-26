@@ -76,3 +76,10 @@ dotnet build PersonalFinance.csproj
 # Chạy ứng dụng
 dotnet run --project PersonalFinance.csproj
 ```
+
+### Chạy bằng Visual Studio 2026
+
+1. Mở tệp `PersonalFinance.slnx` bằng **Visual Studio 2026** (yêu cầu workload **.NET desktop development**).
+2. Trên thanh công cụ, kiểm tra cấu hình là **Debug | x64** (hoặc `x86` / `ARM64` tùy máy).
+3. Đảm bảo profile khởi chạy là **AtomFinance.WinUI (Unpackaged)** (phù hợp với `WindowsPackageType=None`).
+4. Nhấn **F5** (hoặc nút **▶ AtomFinance.WinUI (Unpackaged)**) để biên dịch và chạy ứng dụng.
