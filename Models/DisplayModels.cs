@@ -23,7 +23,6 @@ public record AccountItem(
     string BalanceText,
     string Description,
     string TypeName,
-    string MaskedNumber,
     int StyleIndex,
     Account RawAccount
 );

@@ -66,7 +66,6 @@ public partial class AccountsViewModel : ViewModelBase
         foreach (var acc in list)
         {
             total += acc.CurrentBalance;
-            string last4 = acc.Id.Length >= 4 ? acc.Id[^4..].ToUpperInvariant() : "1234";
 
             Accounts.Add(new AccountItem(
                 acc.Id,
@@ -74,7 +73,6 @@ public partial class AccountsViewModel : ViewModelBase
                 Formatters.Currency(acc.CurrentBalance, acc.Currency),
                 string.IsNullOrWhiteSpace(acc.Description) ? acc.Type.ToString() : acc.Description,
                 acc.Type.ToString(),
-                $"•••• {last4}",
                 index % 3,
                 acc
             ));

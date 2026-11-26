@@ -98,7 +98,7 @@
                                                MaxLines="1" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
-                                <!-- Footer: Type badge & Masked Number -->
+                                <!-- Footer: Type badge -->
                                 <Grid Grid.Row="2">
                                     <Border Background="{ThemeResource AccentPurpleBgBrush}"
                                             CornerRadius="6" Padding="8,3"
@@ -107,10 +107,6 @@
                                                    FontSize="10" FontWeight="SemiBold"
                                                    Foreground="{ThemeResource AccentPurpleTextBrush}"/>
                                     </Border>
-
-                                    <TextBlock Text="{x:Bind MaskedNumber}"
-                                               FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}"
-                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                 </Grid>
                             </Grid>
                         </Border>
