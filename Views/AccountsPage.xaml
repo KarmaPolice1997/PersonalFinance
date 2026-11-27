@@ -5,7 +5,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AtomFinance.WinUI.Models"
-    xmlns:controls="using:AtomFinance.WinUI.Controls"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -17,13 +16,25 @@
         </Grid.RowDefinitions>
 
         <!-- Top Header & Actions -->
-        <Grid Grid.Row="0" Margin="0,0,0,24">
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Ví &amp; Tài khoản" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                <TextBlock Text="{x:Bind ViewModel.TotalAssetsText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AccentPurpleTextBrush}"/>
+        <Grid Grid.Row="0" Margin="0,0,0,24" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Ví &amp; Tài khoản"
+                           FontSize="24" FontWeight="Bold"
+                           Foreground="{ThemeResource TextPrimaryBrush}"
+                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{x:Bind ViewModel.TotalAssetsText, Mode=OneWay}"
+                           FontSize="13" FontWeight="SemiBold"
+                           Foreground="{ThemeResource AccentPurpleTextBrush}"
+                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
 
-            <Button Command="{x:Bind ViewModel.AddAccountCommand}"
+            <Button Grid.Column="1"
+                    Command="{x:Bind ViewModel.AddAccountCommand}"
                     HorizontalAlignment="Right"
                     Background="{ThemeResource TextPrimaryBrush}"
                     Foreground="{ThemeResource AppBackgroundBrush}"
@@ -37,15 +48,17 @@
 
         <!-- Accounts Grid -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{x:Bind ViewModel.Accounts, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <controls:WrapPanel HorizontalSpacing="16" VerticalSpacing="16"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
+            <ItemsRepeater ItemsSource="{x:Bind ViewModel.Accounts, Mode=OneWay}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout MinItemWidth="300"
+                                       MinItemHeight="174"
+                                       MinColumnSpacing="16"
+                                       MinRowSpacing="16"
+                                       ItemsStretch="Fill"/>
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="models:AccountItem">
-                        <Border Width="320" Height="174"
+                        <Border MinHeight="174"
                                 CornerRadius="18"
                                 Padding="20,16"
                                 Background="{ThemeResource SurfaceCardBrush}"
@@ -68,7 +81,7 @@
                                                Text="{x:Bind Name}"
                                                FontSize="15" FontWeight="Bold"
                                                Foreground="{ThemeResource TextPrimaryBrush}"
-                                               TextTrimming="CharacterEllipsis"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                                         <Button Click="OnEditClicked"
@@ -92,7 +105,8 @@
                                 <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{x:Bind BalanceText}"
                                                FontSize="22" FontWeight="Bold"
-                                               Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                               Foreground="{ThemeResource TextPrimaryBrush}"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{x:Bind Description}"
                                                FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"
                                                MaxLines="1" TextTrimming="CharacterEllipsis"/>
@@ -111,8 +125,8 @@
                             </Grid>
                         </Border>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
         </ScrollViewer>
     </Grid>
 </Page>

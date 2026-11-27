@@ -1,3 +1,4 @@
+using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
 using AtomFinance.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
@@ -20,15 +21,15 @@ public sealed partial class DashboardPage : Page
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
 
-        ViewModel = new DashboardViewModel(App.FinanceService, App.ShellViewModel);
-        ApplySavedLayoutDimensions();
+        ViewModel = new DashboardViewModel(App.FinanceService, App.DialogService, App.ShellViewModel);
+        ApplyLayout();
 
         ViewModel.WeeklyActivityUpdated += (_, _) =>
         {
             RenderWeeklyChart();
             UpdateGaugeArcs();
         };
-        ViewModel.LayoutResetRequested += (_, _) => ApplySavedLayoutDimensions();
+        ViewModel.LayoutResetRequested += (_, _) => ApplyLayout();
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DashboardViewModel.LimitPercentage))
@@ -43,18 +44,97 @@ public sealed partial class DashboardPage : Page
 
         Loaded += (_, _) =>
         {
+            ApplyLayout();
             RenderWeeklyChart();
             UpdateGaugeArcs();
         };
         ActualThemeChanged += (_, _) => RenderWeeklyChart();
+        DashboardScroll.SizeChanged += (_, _) => ApplyLayout();
+        GaugeCardBorder.SizeChanged += OnGaugeCardSizeChanged;
         WeeklyPlotArea.SizeChanged += OnWeeklyPlotAreaSizeChanged;
     }
 
-    private void ApplySavedLayoutDimensions()
+    private void ApplyLayout()
     {
-        RightPanelColumn.Width = new GridLength(ViewModel.RightPanelWidth, GridUnitType.Pixel);
-        BalanceColumn.Width = new GridLength(ViewModel.BalanceCardWidth, GridUnitType.Pixel);
-        TopSectionRow.Height = new GridLength(ViewModel.TopSectionHeight, GridUnitType.Pixel);
+        double pageW = DashboardScroll.ActualWidth;
+        double pageH = DashboardScroll.ActualHeight;
+        if (pageW <= 0 || pageH <= 0)
+        {
+            RightPanelColumn.Width = new GridLength(ViewModel.RightPanelWidth, GridUnitType.Pixel);
+            BalanceColumn.Width = new GridLength(ViewModel.BalanceCardWidth, GridUnitType.Pixel);
+            TopSectionRow.Height = new GridLength(ViewModel.TopSectionHeight, GridUnitType.Pixel);
+            return;
+        }
+
+        var layout = DashboardLayout.Compute(
+            pageW,
+            pageH,
+            ViewModel.RightPanelWidth,
+            ViewModel.BalanceCardWidth,
+            ViewModel.TopSectionHeight);
+
+        if (layout.IsCompact)
+        {
+            DashboardScroll.VerticalScrollMode = ScrollMode.Auto;
+            DashboardScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            MainRow.Height = GridLength.Auto;
+            CompactRightRow.Height = GridLength.Auto;
+            Grid.SetColumnSpan(CenterDashboardGrid, 3);
+            MainVerticalSplitter.Visibility = Visibility.Collapsed;
+
+            Grid.SetRow(RightPanelGrid, 1);
+            Grid.SetColumn(RightPanelGrid, 0);
+            Grid.SetColumnSpan(RightPanelGrid, 3);
+            RightPanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
+
+            RightPanelScroll.VerticalScrollMode = ScrollMode.Disabled;
+            RightPanelScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            BottomSectionScroll.VerticalScrollMode = ScrollMode.Disabled;
+            BottomSectionScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        }
+        else
+        {
+            DashboardScroll.VerticalScrollMode = ScrollMode.Disabled;
+            DashboardScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            MainRow.Height = new GridLength(1, GridUnitType.Star);
+            CompactRightRow.Height = new GridLength(0, GridUnitType.Pixel);
+            Grid.SetColumnSpan(CenterDashboardGrid, 1);
+            MainVerticalSplitter.Visibility = Visibility.Visible;
+
+            Grid.SetRow(RightPanelGrid, 0);
+            Grid.SetColumn(RightPanelGrid, 2);
+            Grid.SetColumnSpan(RightPanelGrid, 1);
+            RightPanelColumn.Width = new GridLength(layout.Right, GridUnitType.Pixel);
+
+            RightPanelScroll.VerticalScrollMode = ScrollMode.Auto;
+            RightPanelScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+            BottomSectionScroll.VerticalScrollMode = ScrollMode.Auto;
+            BottomSectionScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        }
+
+        BalanceColumn.Width = new GridLength(layout.Balance, GridUnitType.Pixel);
+        TopSectionRow.Height = new GridLength(layout.Top, GridUnitType.Pixel);
+    }
+
+    private void OnGaugeCardSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool stacked = DashboardLayout.ShouldStackGauge(e.NewSize.Width);
+        if (stacked)
+        {
+            Grid.SetColumnSpan(GaugeInfoPanel, 2);
+            Grid.SetRow(GaugeVisualContainer, 1);
+            Grid.SetColumn(GaugeVisualContainer, 0);
+            Grid.SetColumnSpan(GaugeVisualContainer, 2);
+            GaugeVisualContainer.Margin = new Thickness(0, 16, 0, 0);
+        }
+        else
+        {
+            Grid.SetColumnSpan(GaugeInfoPanel, 1);
+            Grid.SetRow(GaugeVisualContainer, 0);
+            Grid.SetColumn(GaugeVisualContainer, 1);
+            Grid.SetColumnSpan(GaugeVisualContainer, 1);
+            GaugeVisualContainer.Margin = new Thickness(32, 0, 0, 0);
+        }
     }
 
     private void OnWeeklyPlotAreaSizeChanged(object sender, SizeChangedEventArgs e)

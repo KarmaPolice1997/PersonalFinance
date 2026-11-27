@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Account.cs" Link="App\Models\Account.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Category.cs" Link="App\Models\Category.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Enums.cs" Link="App\Models\Enums.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\FinancialSummary.cs" Link="App\Models\FinancialSummary.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Transaction.cs" Link="App\Models\Transaction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Data\SqliteDatabase.cs" Link="App\Data\SqliteDatabase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Services\IFinanceService.cs" Link="App\Services\IFinanceService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Services\FinanceService.cs" Link="App\Services\FinanceService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DashboardLayout.cs" Link="App\Helpers\DashboardLayout.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

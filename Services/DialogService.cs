@@ -152,17 +152,19 @@ public class DialogService : IDialogService
         }
         if (destAccCombo.Items.Count > 0) destAccCombo.SelectedIndex = destIndex;
 
-        typeCombo.SelectionChanged += (s, e) =>
-        {
-            UpdateCategories();
-            destAccCombo.Visibility = typeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
-        };
-
         var noteBox = new TextBox
         {
             Header = "Ghi chú",
             PlaceholderText = "Ăn uống, lương, tiền điện...",
             Text = existing?.Note ?? string.Empty
+        };
+
+        var errorText = new TextBlock
+        {
+            Foreground = Formatters.RedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
         };
 
         stack.Children.Add(typeCombo);
@@ -172,6 +174,7 @@ public class DialogService : IDialogService
         stack.Children.Add(accCombo);
         stack.Children.Add(destAccCombo);
         stack.Children.Add(noteBox);
+        stack.Children.Add(errorText);
 
         var dialog = new ContentDialog
         {
@@ -184,54 +187,117 @@ public class DialogService : IDialogService
             Content = stack
         };
 
-        var result = await dialog.ShowAsync();
-        if (result != ContentDialogResult.Primary) return null;
-
-        if (!Formatters.TryParseCurrency(amountBox.Text, out decimal amount) || amount <= 0)
+        void UpdateTransferAvailability()
         {
-            await ShowMessageAsync("Lỗi dữ liệu", "Số tiền giao dịch không hợp lệ (phải lớn hơn 0).");
-            return null;
-        }
-
-        if (accCombo.SelectedIndex < 0 || accCombo.SelectedIndex >= accounts.Count)
-        {
-            await ShowMessageAsync("Lỗi dữ liệu", "Vui lòng chọn tài khoản nguồn.");
-            return null;
-        }
-
-        var selSourceAcc = accounts[accCombo.SelectedIndex];
-        DateTime selectedDate = datePicker.Date?.DateTime ?? DateTime.Now;
-        if (existing != null && selectedDate.Date == existing.TransactionDate.Date)
-        {
-            selectedDate = existing.TransactionDate;
-        }
-        else if (selectedDate.TimeOfDay == TimeSpan.Zero && selectedDate.Date == DateTime.Today)
-        {
-            selectedDate = DateTime.Now;
-        }
-
-        try
-        {
-            if (typeCombo.SelectedIndex == 2) // Transfer
+            bool transferBlocked = typeCombo.SelectedIndex == 2 && accounts.Count < 2;
+            dialog.IsPrimaryButtonEnabled = !transferBlocked;
+            if (transferBlocked)
             {
-                if (accounts.Count < 2)
+                errorText.Text = "Cần ít nhất 2 tài khoản khác nhau để thực hiện chuyển khoản.";
+                errorText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                errorText.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        typeCombo.SelectionChanged += (s, e) =>
+        {
+            UpdateCategories();
+            destAccCombo.Visibility = typeCombo.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateTransferAvailability();
+        };
+        UpdateTransferAvailability();
+
+        Transaction? savedResult = null;
+
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            void Fail(string message)
+            {
+                errorText.Text = message;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+            }
+
+            errorText.Visibility = Visibility.Collapsed;
+
+            if (!Formatters.TryParseCurrency(amountBox.Text, out decimal amount) || amount <= 0)
+            {
+                Fail("Số tiền giao dịch không hợp lệ (phải lớn hơn 0).");
+                return;
+            }
+
+            if (accCombo.SelectedIndex < 0 || accCombo.SelectedIndex >= accounts.Count)
+            {
+                Fail("Vui lòng chọn tài khoản nguồn.");
+                return;
+            }
+
+            var selSourceAcc = accounts[accCombo.SelectedIndex];
+            DateTime selectedDate = datePicker.Date?.DateTime ?? DateTime.Now;
+            if (existing != null && selectedDate.Date == existing.TransactionDate.Date)
+            {
+                selectedDate = existing.TransactionDate;
+            }
+            else if (selectedDate.TimeOfDay == TimeSpan.Zero && selectedDate.Date == DateTime.Today)
+            {
+                selectedDate = DateTime.Now;
+            }
+
+            try
+            {
+                if (typeCombo.SelectedIndex == 2) // Transfer
                 {
-                    await ShowMessageAsync("Không thể chuyển khoản", "Cần ít nhất 2 tài khoản khác nhau để thực hiện chuyển khoản.");
-                    return null;
+                    if (accounts.Count < 2)
+                    {
+                        Fail("Cần ít nhất 2 tài khoản khác nhau để thực hiện chuyển khoản.");
+                        return;
+                    }
+
+                    if (destAccCombo.SelectedIndex < 0 || destAccCombo.SelectedIndex >= accounts.Count)
+                    {
+                        Fail("Vui lòng chọn tài khoản đích.");
+                        return;
+                    }
+
+                    var selDestAcc = accounts[destAccCombo.SelectedIndex];
+                    if (selSourceAcc.Id == selDestAcc.Id)
+                    {
+                        Fail("Tài khoản nguồn và tài khoản đích phải khác nhau.");
+                        return;
+                    }
+
+                    if (isEdit && existing != null)
+                    {
+                        var updated = new Transaction
+                        {
+                            Id = existing.Id,
+                            CreatedAt = existing.CreatedAt,
+                            TransactionDate = selectedDate,
+                            Amount = amount,
+                            Type = TransactionType.Transfer,
+                            CategoryId = null,
+                            SourceAccountId = selSourceAcc.Id,
+                            DestinationAccountId = selDestAcc.Id,
+                            Note = string.IsNullOrWhiteSpace(noteBox.Text) ? "Chuyển tiền giữa các ví" : noteBox.Text.Trim()
+                        };
+                        _financeService.UpdateTransaction(updated);
+                        savedResult = updated;
+                        return;
+                    }
+
+                    _financeService.TransferFunds(selSourceAcc.Id, selDestAcc.Id, amount, selectedDate, noteBox.Text.Trim());
+                    savedResult = null;
+                    return;
                 }
 
-                if (destAccCombo.SelectedIndex < 0 || destAccCombo.SelectedIndex >= accounts.Count)
-                {
-                    await ShowMessageAsync("Lỗi dữ liệu", "Vui lòng chọn tài khoản đích.");
-                    return null;
-                }
-
-                var selDestAcc = accounts[destAccCombo.SelectedIndex];
-                if (selSourceAcc.Id == selDestAcc.Id)
-                {
-                    await ShowMessageAsync("Không hợp lệ", "Tài khoản nguồn và tài khoản đích phải khác nhau.");
-                    return null;
-                }
+                var txType = typeCombo.SelectedIndex == 1 ? TransactionType.Income : TransactionType.Expense;
+                var catList = txType == TransactionType.Income ? incomeCategories : expenseCategories;
+                var selCategory = catCombo.SelectedIndex >= 0 && catCombo.SelectedIndex < catList.Count
+                    ? catList[catCombo.SelectedIndex]
+                    : null;
 
                 if (isEdit && existing != null)
                 {
@@ -241,62 +307,38 @@ public class DialogService : IDialogService
                         CreatedAt = existing.CreatedAt,
                         TransactionDate = selectedDate,
                         Amount = amount,
-                        Type = TransactionType.Transfer,
-                        CategoryId = null,
+                        Type = txType,
+                        CategoryId = selCategory?.Id,
                         SourceAccountId = selSourceAcc.Id,
-                        DestinationAccountId = selDestAcc.Id,
-                        Note = string.IsNullOrWhiteSpace(noteBox.Text) ? "Chuyển tiền giữa các ví" : noteBox.Text.Trim()
+                        DestinationAccountId = null,
+                        Note = noteBox.Text.Trim()
                     };
                     _financeService.UpdateTransaction(updated);
-                    return updated;
+                    savedResult = updated;
+                    return;
                 }
 
-                _financeService.TransferFunds(selSourceAcc.Id, selDestAcc.Id, amount, selectedDate, noteBox.Text.Trim());
-                return null;
-            }
-
-            var txType = typeCombo.SelectedIndex == 1 ? TransactionType.Income : TransactionType.Expense;
-            var catList = txType == TransactionType.Income ? incomeCategories : expenseCategories;
-            var selCategory = catCombo.SelectedIndex >= 0 && catCombo.SelectedIndex < catList.Count
-                ? catList[catCombo.SelectedIndex]
-                : null;
-
-            if (isEdit && existing != null)
-            {
-                var updated = new Transaction
+                var tx = new Transaction
                 {
-                    Id = existing.Id,
-                    CreatedAt = existing.CreatedAt,
                     TransactionDate = selectedDate,
                     Amount = amount,
                     Type = txType,
                     CategoryId = selCategory?.Id,
                     SourceAccountId = selSourceAcc.Id,
-                    DestinationAccountId = null,
                     Note = noteBox.Text.Trim()
                 };
-                _financeService.UpdateTransaction(updated);
-                return updated;
+
+                _financeService.AddTransaction(tx);
+                savedResult = tx;
             }
-
-            var tx = new Transaction
+            catch (Exception ex)
             {
-                TransactionDate = selectedDate,
-                Amount = amount,
-                Type = txType,
-                CategoryId = selCategory?.Id,
-                SourceAccountId = selSourceAcc.Id,
-                Note = noteBox.Text.Trim()
-            };
+                Fail(ex.Message);
+            }
+        };
 
-            _financeService.AddTransaction(tx);
-            return tx;
-        }
-        catch (Exception ex)
-        {
-            await ShowMessageAsync("Lỗi lưu giao dịch", ex.Message);
-            return null;
-        }
+        var result = await dialog.ShowAsync();
+        return result == ContentDialogResult.Primary ? savedResult : null;
     }
 
     public Task<Account?> ShowAddAccountDialogAsync() =>
@@ -343,10 +385,19 @@ public class DialogService : IDialogService
             Text = existing?.Description ?? string.Empty
         };
 
+        var errorText = new TextBlock
+        {
+            Foreground = Formatters.RedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
+        };
+
         stack.Children.Add(nameBox);
         stack.Children.Add(typeCombo);
         stack.Children.Add(balanceBox);
         stack.Children.Add(descBox);
+        stack.Children.Add(errorText);
 
         var dlg = new ContentDialog
         {
@@ -359,60 +410,73 @@ public class DialogService : IDialogService
             Content = stack
         };
 
-        var result = await dlg.ShowAsync();
-        if (result != ContentDialogResult.Primary)
-            return null;
+        Account? savedAccount = null;
 
-        if (string.IsNullOrWhiteSpace(nameBox.Text))
+        dlg.PrimaryButtonClick += (_, args) =>
         {
-            await ShowMessageAsync("Lỗi dữ liệu", "Tên tài khoản không được để trống.");
-            return null;
-        }
-
-        decimal initialBal = 0m;
-        if (!string.IsNullOrWhiteSpace(balanceBox.Text) && !Formatters.TryParseCurrency(balanceBox.Text, out initialBal))
-        {
-            await ShowMessageAsync("Lỗi dữ liệu", "Số dư ban đầu không hợp lệ.");
-            return null;
-        }
-
-        try
-        {
-            if (isEdit && existing != null)
+            void Fail(string message)
             {
-                var updated = new Account
+                errorText.Text = message;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+            }
+
+            errorText.Visibility = Visibility.Collapsed;
+
+            if (string.IsNullOrWhiteSpace(nameBox.Text))
+            {
+                Fail("Tên tài khoản không được để trống.");
+                return;
+            }
+
+            decimal initialBal = 0m;
+            if (!string.IsNullOrWhiteSpace(balanceBox.Text) && !Formatters.TryParseCurrency(balanceBox.Text, out initialBal))
+            {
+                Fail("Số dư ban đầu không hợp lệ.");
+                return;
+            }
+
+            try
+            {
+                if (isEdit && existing != null)
                 {
-                    Id = existing.Id,
+                    var updated = new Account
+                    {
+                        Id = existing.Id,
+                        Name = nameBox.Text.Trim(),
+                        Type = (AccountType)typeCombo.SelectedIndex,
+                        InitialBalance = initialBal,
+                        CurrentBalance = existing.CurrentBalance,
+                        Currency = existing.Currency,
+                        Description = descBox.Text.Trim(),
+                        CreatedAt = existing.CreatedAt,
+                        IsActive = existing.IsActive
+                    };
+                    _financeService.UpdateAccount(updated);
+                    savedAccount = updated;
+                    return;
+                }
+
+                var newAcc = new Account
+                {
                     Name = nameBox.Text.Trim(),
                     Type = (AccountType)typeCombo.SelectedIndex,
                     InitialBalance = initialBal,
-                    CurrentBalance = existing.CurrentBalance,
-                    Currency = existing.Currency,
-                    Description = descBox.Text.Trim(),
-                    CreatedAt = existing.CreatedAt,
-                    IsActive = existing.IsActive
+                    CurrentBalance = initialBal,
+                    Description = descBox.Text.Trim()
                 };
-                _financeService.UpdateAccount(updated);
-                return updated;
+
+                _financeService.CreateAccount(newAcc);
+                savedAccount = newAcc;
             }
-
-            var newAcc = new Account
+            catch (Exception ex)
             {
-                Name = nameBox.Text.Trim(),
-                Type = (AccountType)typeCombo.SelectedIndex,
-                InitialBalance = initialBal,
-                CurrentBalance = initialBal,
-                Description = descBox.Text.Trim()
-            };
+                Fail(ex.Message);
+            }
+        };
 
-            _financeService.CreateAccount(newAcc);
-            return newAcc;
-        }
-        catch (Exception ex)
-        {
-            await ShowMessageAsync(isEdit ? "Lỗi cập nhật tài khoản" : "Lỗi tạo tài khoản", ex.Message);
-            return null;
-        }
+        var result = await dlg.ShowAsync();
+        return result == ContentDialogResult.Primary ? savedAccount : null;
     }
 
     public async Task ShowManageCategoriesDialogAsync()
@@ -589,12 +653,7 @@ public class DialogService : IDialogService
     {
         if (CurrentXamlRoot == null) return;
 
-        decimal currentBudget = 15_000_000m;
-        string savedBudget = _financeService.GetSetting("Monthly_Budget_Target", "15000000");
-        if (decimal.TryParse(savedBudget, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsedBudget) && parsedBudget > 0)
-        {
-            currentBudget = parsedBudget;
-        }
+        decimal currentBudget = _financeService.GetMonthlyBudget();
 
         var stack = new StackPanel { Spacing = 12, Width = 340 };
         stack.Children.Add(new TextBlock
@@ -611,7 +670,17 @@ public class DialogService : IDialogService
             PlaceholderText = "Ví dụ: 15,000,000",
             Text = currentBudget.ToString("N0", CultureInfo.InvariantCulture)
         };
+
+        var errorText = new TextBlock
+        {
+            Foreground = Formatters.RedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
+        };
+
         stack.Children.Add(budgetBox);
+        stack.Children.Add(errorText);
 
         var dlg = new ContentDialog
         {
@@ -624,18 +693,36 @@ public class DialogService : IDialogService
             Content = stack
         };
 
-        var result = await dlg.ShowAsync();
-        if (result != ContentDialogResult.Primary) return;
-
-        if (!Formatters.TryParseCurrency(budgetBox.Text, out decimal amount) || amount <= 0)
+        decimal savedAmount = 0m;
+        dlg.PrimaryButtonClick += (_, args) =>
         {
-            await ShowMessageAsync("Lỗi dữ liệu", "Hạn mức chi tiêu tháng phải là số dương lớn hơn 0.");
-            return;
-        }
+            errorText.Visibility = Visibility.Collapsed;
 
-        _financeService.SetSetting("Monthly_Budget_Target", amount.ToString(CultureInfo.InvariantCulture));
-        _financeService.NotifyDataChanged();
-        await ShowMessageAsync("Đã lưu hạn mức", $"Hạn mức chi tiêu tháng mới là {Formatters.Currency(amount)}.");
+            if (!Formatters.TryParseCurrency(budgetBox.Text, out decimal amount) || amount <= 0)
+            {
+                errorText.Text = "Hạn mức chi tiêu tháng phải là số dương lớn hơn 0.";
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+
+            try
+            {
+                _financeService.SetMonthlyBudget(amount);
+                savedAmount = amount;
+            }
+            catch (Exception ex)
+            {
+                errorText.Text = ex.Message;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+            }
+        };
+
+        var result = await dlg.ShowAsync();
+        if (result != ContentDialogResult.Primary || savedAmount <= 0m) return;
+
+        await ShowMessageAsync("Đã lưu hạn mức", $"Hạn mức chi tiêu tháng mới là {Formatters.Currency(savedAmount)}.");
     }
 
     public async Task<string?> PickSaveDatabaseFileAsync()

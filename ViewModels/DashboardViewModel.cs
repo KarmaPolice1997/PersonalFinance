@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
+using AtomFinance.WinUI.Services;
 using PersonalFinance.Models;
 using PersonalFinance.Services;
 
@@ -21,6 +22,7 @@ public partial class DashboardViewModel : ViewModelBase
     public const double DefaultBalanceCardWidth = 300;
     public const double DefaultTopSectionHeight = 252;
 
+    private readonly IDialogService _dialogService;
     private readonly ShellViewModel _shellViewModel;
     private string _defaultChartTooltipText = "0 đ";
     private double _currentPlotHeight = 116;
@@ -98,9 +100,10 @@ public partial class DashboardViewModel : ViewModelBase
 
     public ObservableCollection<NotificationItem> Notifications { get; } = new();
 
-    public DashboardViewModel(IFinanceService financeService, ShellViewModel shellViewModel)
+    public DashboardViewModel(IFinanceService financeService, IDialogService dialogService, ShellViewModel shellViewModel)
         : base(financeService)
     {
+        _dialogService = dialogService;
         _shellViewModel = shellViewModel;
         LoadLayoutSettings();
         RefreshData();
@@ -156,12 +159,7 @@ public partial class DashboardViewModel : ViewModelBase
         }
 
         // 3. Monthly Spending & Configurable Target calculation
-        decimal monthlyTarget = 15_000_000m;
-        string savedBudget = FinanceService.GetSetting("Monthly_Budget_Target", "15000000");
-        if (decimal.TryParse(savedBudget, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsedTarget) && parsedTarget > 0)
-        {
-            monthlyTarget = parsedTarget;
-        }
+        decimal monthlyTarget = FinanceService.GetMonthlyBudget();
 
         SpentAmountText = Formatters.CompactCurrency(monthlyExpense) + " đ";
         SpentTargetText = "/ " + Formatters.CompactCurrency(monthlyTarget) + " đ";
@@ -499,6 +497,12 @@ public partial class DashboardViewModel : ViewModelBase
         {
             _shellViewModel.NavigateTo("Transactions");
         }
+    }
+
+    [RelayCommand]
+    public async Task EditMonthlyBudgetAsync()
+    {
+        await _dialogService.ShowMonthlyBudgetDialogAsync();
     }
 
     [RelayCommand]

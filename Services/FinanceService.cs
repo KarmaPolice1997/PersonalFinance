@@ -1,3 +1,4 @@
+using System.Globalization;
 using PersonalFinance.Data;
 using PersonalFinance.Models;
 
@@ -5,6 +6,9 @@ namespace PersonalFinance.Services;
 
 public class FinanceService : IFinanceService
 {
+    public const string MonthlyBudgetKey = "Monthly_Budget_Target";
+    public const decimal DefaultMonthlyBudget = 15_000_000m;
+
     private readonly SqliteDatabase _db;
 
     public event EventHandler? DataChanged;
@@ -211,7 +215,34 @@ public class FinanceService : IFinanceService
 
     public void RestoreDatabase(string sourcePath)
     {
-        _db.RestoreDatabase(sourcePath);
+        try
+        {
+            _db.RestoreDatabase(sourcePath);
+        }
+        finally
+        {
+            DataChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public decimal GetMonthlyBudget()
+    {
+        string raw = _db.GetSetting(MonthlyBudgetKey, string.Empty);
+        if (decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsed) && parsed > 0m)
+        {
+            return parsed;
+        }
+        return DefaultMonthlyBudget;
+    }
+
+    public void SetMonthlyBudget(decimal amount)
+    {
+        if (amount <= 0m)
+        {
+            throw new ArgumentException("Hạn mức chi tiêu tháng phải lớn hơn 0.", nameof(amount));
+        }
+
+        _db.SetSetting(MonthlyBudgetKey, amount.ToString(CultureInfo.InvariantCulture));
         DataChanged?.Invoke(this, EventArgs.Empty);
     }
 

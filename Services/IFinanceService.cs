@@ -42,6 +42,8 @@ public interface IFinanceService
     void RestoreDatabase(string sourcePath);
 
     // Cài đặt ứng dụng
+    decimal GetMonthlyBudget();
+    void SetMonthlyBudget(decimal amount);
     string GetSetting(string key, string defaultValue = "");
     void SetSetting(string key, string value);
     void NotifyDataChanged();

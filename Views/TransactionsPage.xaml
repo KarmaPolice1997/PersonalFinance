@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AtomFinance.WinUI.Models"
+    xmlns:controls="using:AtomFinance.WinUI.Controls"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -17,24 +18,24 @@
         </Grid.RowDefinitions>
 
         <!-- Top Header & Actions -->
-        <Grid Grid.Row="0" Margin="0,0,0,20">
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Sổ giao dịch" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                <TextBlock Text="Quản lý và theo dõi toàn bộ các khoản thu, chi và chuyển khoản" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
+        <Grid Grid.Row="0" Margin="0,0,0,20" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Sổ giao dịch"
+                           FontSize="24" FontWeight="Bold"
+                           Foreground="{ThemeResource TextPrimaryBrush}"
+                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="Quản lý và theo dõi toàn bộ các khoản thu, chi và chuyển khoản"
+                           FontSize="12"
+                           Foreground="{ThemeResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"/>
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Command="{x:Bind ViewModel.SetMonthlyBudgetCommand}"
-                        Background="{ThemeResource AccentMintBgBrush}"
-                        Foreground="{ThemeResource AccentMintTextBrush}"
-                        CornerRadius="12" Padding="16,10" FontWeight="SemiBold" BorderThickness="0"
-                        ToolTipService.ToolTip="Thiết lập hạn mức chi tiêu tháng">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xEC4A;" FontSize="13"/>
-                        <TextBlock Text="Hạn mức tháng" FontSize="13"/>
-                    </StackPanel>
-                </Button>
-
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Command="{x:Bind ViewModel.ManageCategoriesCommand}"
                         Background="{ThemeResource AccentPurpleBgBrush}"
                         Foreground="{ThemeResource AccentPurpleTextBrush}"
@@ -69,14 +70,14 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0">
+                <Grid Grid.Row="0" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*" MinWidth="180" MaxWidth="300"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- Filter Segment Buttons -->
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <controls:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="8" VerticalAlignment="Center">
                         <Button Command="{x:Bind ViewModel.SetFilterCommand}" CommandParameter="All"
                                 Content="Tất cả" CornerRadius="8" Padding="14,6" FontSize="12" FontWeight="SemiBold"
                                 BorderBrush="{ThemeResource AccentPurpleBrush}" BorderThickness="1"
@@ -97,34 +98,47 @@
                                 BorderBrush="{ThemeResource AccentPurpleBrush}" BorderThickness="1"
                                 Opacity="{x:Bind ViewModel.TransferFilterOpacity, Mode=OneWay}"
                                 Background="{ThemeResource SurfaceHighlightBrush}" Foreground="{ThemeResource TextPrimaryBrush}"/>
-
-                        <!-- Filter Summary Label -->
-                        <TextBlock Text="{x:Bind ViewModel.FilterSummaryText, Mode=OneWay}"
-                                   FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center" Margin="16,0,0,0"/>
-                    </StackPanel>
+                    </controls:WrapPanel>
 
                     <!-- Search Box -->
                     <TextBox Grid.Column="1"
                              Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              PlaceholderText="Tìm theo ghi chú, danh mục hoặc ví..."
-                             Width="260" CornerRadius="8" VerticalAlignment="Center"/>
+                             HorizontalAlignment="Stretch"
+                             CornerRadius="8" VerticalAlignment="Center"/>
                 </Grid>
 
-                <!-- Account & Category Filter Combos -->
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
-                    <ComboBox ItemsSource="{x:Bind ViewModel.FilterAccounts, Mode=OneWay}"
-                              SelectedIndex="{x:Bind ViewModel.SelectedAccountFilterIndex, Mode=TwoWay}"
-                              DisplayMemberPath="Name"
-                              MinWidth="190"
-                              CornerRadius="8"/>
+                <!-- Account & Category Filter Combos + Summary -->
+                <Grid Grid.Row="1" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                    <ComboBox ItemsSource="{x:Bind ViewModel.FilterCategories, Mode=OneWay}"
-                              SelectedIndex="{x:Bind ViewModel.SelectedCategoryFilterIndex, Mode=TwoWay}"
-                              DisplayMemberPath="Name"
-                              MinWidth="210"
-                              CornerRadius="8"/>
-                </StackPanel>
+                    <controls:WrapPanel Grid.Column="0" HorizontalSpacing="10" VerticalSpacing="8" VerticalAlignment="Center">
+                        <ComboBox ItemsSource="{x:Bind ViewModel.FilterAccounts, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind ViewModel.SelectedAccountFilterIndex, Mode=TwoWay}"
+                                  DisplayMemberPath="Name"
+                                  MinWidth="190" MaxWidth="260"
+                                  CornerRadius="8"/>
+
+                        <ComboBox ItemsSource="{x:Bind ViewModel.FilterCategories, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind ViewModel.SelectedCategoryFilterIndex, Mode=TwoWay}"
+                                  DisplayMemberPath="Name"
+                                  MinWidth="210" MaxWidth="260"
+                                  CornerRadius="8"/>
+                    </controls:WrapPanel>
+
+                    <TextBlock Grid.Column="1"
+                               Text="{x:Bind ViewModel.FilterSummaryText, Mode=OneWay}"
+                               FontSize="12"
+                               Foreground="{ThemeResource TextSecondaryBrush}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               MaxLines="1"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTipService.ToolTip="{x:Bind ViewModel.FilterSummaryText, Mode=OneWay}"/>
+                </Grid>
             </Grid>
         </Border>
 
@@ -174,9 +188,12 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                     <TextBlock Text="{x:Bind Title}"
                                                FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                               Foreground="{ThemeResource TextPrimaryBrush}"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{x:Bind Subtitle}"
-                                               FontSize="11" Foreground="{ThemeResource TextSecondaryBrush}"/>
+                                               FontSize="11"
+                                               Foreground="{ThemeResource TextSecondaryBrush}"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
                                 <!-- Amount -->

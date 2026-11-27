@@ -38,21 +38,37 @@ public partial class AccountsViewModel : ViewModelBase
     [RelayCommand]
     public async Task EditAccountAsync(string id)
     {
-        var item = Accounts.FirstOrDefault(a => a.Id == id);
-        if (item == null) return;
+        try
+        {
+            var item = Accounts.FirstOrDefault(a => a.Id == id);
+            if (item == null) return;
 
-        await _dialogService.ShowEditAccountDialogAsync(item.RawAccount);
+            await _dialogService.ShowEditAccountDialogAsync(item.RawAccount);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("AccountsViewModel.EditAccountAsync", ex);
+            await _dialogService.ShowMessageAsync("Lỗi sửa tài khoản", ex.Message);
+        }
     }
 
     [RelayCommand]
     public async Task DeleteAccountAsync(string id)
     {
-        bool confirm = await _dialogService.ShowConfirmAsync("Xác nhận xóa", "Bạn có chắc chắn muốn xóa tài khoản này không?");
-        if (!confirm) return;
-
-        if (!FinanceService.DeleteAccount(id, out string error))
+        try
         {
-            await _dialogService.ShowMessageAsync("Không thể xóa", error);
+            bool confirm = await _dialogService.ShowConfirmAsync("Xác nhận xóa", "Bạn có chắc chắn muốn xóa tài khoản này không?");
+            if (!confirm) return;
+
+            if (!FinanceService.DeleteAccount(id, out string error))
+            {
+                await _dialogService.ShowMessageAsync("Không thể xóa", error);
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("AccountsViewModel.DeleteAccountAsync", ex);
+            await _dialogService.ShowMessageAsync("Lỗi xóa tài khoản", ex.Message);
         }
     }
 

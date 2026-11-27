@@ -171,10 +171,18 @@ public partial class TransactionsViewModel : ViewModelBase
     [RelayCommand]
     public async Task EditTransactionAsync(string id)
     {
-        var item = Transactions.FirstOrDefault(t => t.Id == id);
-        if (item == null) return;
+        try
+        {
+            var item = Transactions.FirstOrDefault(t => t.Id == id);
+            if (item == null) return;
 
-        await _dialogService.ShowEditTransactionDialogAsync(item.RawTransaction);
+            await _dialogService.ShowEditTransactionDialogAsync(item.RawTransaction);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("TransactionsViewModel.EditTransactionAsync", ex);
+            await _dialogService.ShowMessageAsync("Lỗi sửa giao dịch", ex.Message);
+        }
     }
 
     [RelayCommand]
@@ -184,18 +192,20 @@ public partial class TransactionsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    public async Task SetMonthlyBudgetAsync()
-    {
-        await _dialogService.ShowMonthlyBudgetDialogAsync();
-    }
-
-    [RelayCommand]
     public async Task DeleteTransactionAsync(string id)
     {
-        bool confirm = await _dialogService.ShowConfirmAsync("Xác nhận xóa", "Bạn có chắc chắn muốn xóa giao dịch này không?");
-        if (confirm)
+        try
         {
-            FinanceService.DeleteTransaction(id);
+            bool confirm = await _dialogService.ShowConfirmAsync("Xác nhận xóa", "Bạn có chắc chắn muốn xóa giao dịch này không?");
+            if (confirm)
+            {
+                FinanceService.DeleteTransaction(id);
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("TransactionsViewModel.DeleteTransactionAsync", ex);
+            await _dialogService.ShowMessageAsync("Lỗi xóa giao dịch", ex.Message);
         }
     }
 

@@ -17,3 +17,6 @@ finance_data.json
 *.bak
 *.zip
 _backup/
+
+## Local planning notes
+/PLAN.md

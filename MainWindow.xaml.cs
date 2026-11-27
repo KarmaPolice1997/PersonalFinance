@@ -1,10 +1,24 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using AtomFinance.WinUI.ViewModels;
+using Windows.Graphics;
 
 namespace AtomFinance.WinUI;
 
 public sealed partial class MainWindow : Window
 {
+    private const double BaseMinWidthEpx = 800;
+    private const double BaseMinHeightEpx = 600;
+    private const double BaseStartWidthEpx = 1360;
+    private const double BaseStartHeightEpx = 860;
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
+
+    private double _lastScale;
+    private bool _xamlRootSubscribed;
+
     public ShellViewModel ViewModel => App.ShellViewModel;
 
     public MainWindow()
@@ -15,7 +29,16 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
 
         AppWindow.SetIcon("Assets/AppIcon.ico");
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1360, 860));
+
+        double initialScale = GetInitialScale();
+        _lastScale = initialScale;
+        ApplyMinimumSize(initialScale);
+        ApplyInitialWindowBounds(initialScale);
+
+        if (Content is FrameworkElement rootElement)
+        {
+            rootElement.Loaded += OnRootLoaded;
+        }
 
         ViewModel.PropertyChanged += (s, e) =>
         {
@@ -35,6 +58,67 @@ public sealed partial class MainWindow : Window
         // Initialize frame in ShellViewModel and navigate to Dashboard
         ViewModel.SetFrame(RootFrame);
         UpdateNavIndicators("Dashboard");
+    }
+
+    private double GetInitialScale()
+    {
+        nint hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        uint dpi = hwnd != nint.Zero ? GetDpiForWindow(hwnd) : 96;
+        return dpi > 0 ? dpi / 96.0 : 1.0;
+    }
+
+    private void ApplyMinimumSize(double scale)
+    {
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = (int)Math.Round(BaseMinWidthEpx * scale);
+            presenter.PreferredMinimumHeight = (int)Math.Round(BaseMinHeightEpx * scale);
+        }
+    }
+
+    private void ApplyInitialWindowBounds(double scale)
+    {
+        var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        var workArea = displayArea.WorkArea;
+
+        int minW = (int)Math.Round(BaseMinWidthEpx * scale);
+        int minH = (int)Math.Round(BaseMinHeightEpx * scale);
+        int maxW = Math.Max(minW, (int)Math.Floor(workArea.Width * 0.9));
+        int maxH = Math.Max(minH, (int)Math.Floor(workArea.Height * 0.9));
+
+        int startW = Math.Min(Math.Clamp((int)Math.Round(BaseStartWidthEpx * scale), minW, maxW), workArea.Width);
+        int startH = Math.Min(Math.Clamp((int)Math.Round(BaseStartHeightEpx * scale), minH, maxH), workArea.Height);
+
+        int startX = workArea.X + Math.Max(0, (workArea.Width - startW) / 2);
+        int startY = workArea.Y + Math.Max(0, (workArea.Height - startH) / 2);
+
+        AppWindow.MoveAndResize(new RectInt32(startX, startY, startW, startH));
+    }
+
+    private void OnRootLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_xamlRootSubscribed || sender is not FrameworkElement rootElement || rootElement.XamlRoot == null)
+            return;
+
+        _xamlRootSubscribed = true;
+        double currentScale = rootElement.XamlRoot.RasterizationScale;
+        if (currentScale > 0 && Math.Abs(currentScale - _lastScale) > 0.001)
+        {
+            _lastScale = currentScale;
+            ApplyMinimumSize(currentScale);
+        }
+
+        rootElement.XamlRoot.Changed += OnXamlRootChanged;
+    }
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        double scale = sender.RasterizationScale;
+        if (scale > 0 && Math.Abs(scale - _lastScale) > 0.001)
+        {
+            _lastScale = scale;
+            ApplyMinimumSize(scale);
+        }
     }
 
     private void UpdateNavIndicators(string activePage)

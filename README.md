@@ -13,7 +13,7 @@
   * Thêm, sửa, xóa giao dịch kèm chọn ngày (`CalendarDatePicker`).
   * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa.
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
-  * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trong Sổ giao dịch.
+  * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan.
 * **Động cơ SQLite Native (`winsqlite3.dll`):** Sử dụng các câu lệnh chuẩn bị sẵn (prepared statements), tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db`.
 * **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng trước khi phục hồi.
 
@@ -32,6 +32,8 @@ PersonalFinance/
 ├── Data/
 │   └── SqliteDatabase.cs           # P/Invoke winsqlite3.dll, CRUD, tính số dư, Backup/Restore
 ├── Helpers/
+│   ├── DashboardLayout.cs          # Tính toán bố cục Wide / Compact cho trang Tổng quan
+│   ├── ErrorLog.cs                 # Ghi log lỗi ra %LocalAppData%\AtomFinance\logs\error.log
 │   └── Formatters.cs               # Định dạng tiền tệ VND/USD, ngày tương đối, phân tích số tiền
 ├── Models/
 │   ├── Account.cs                  # Thực thể Ví & Tài khoản
@@ -51,15 +53,21 @@ PersonalFinance/
 ├── ViewModels/
 │   ├── ViewModelBase.cs            # Tự động đồng bộ dữ liệu qua DataChanged & DispatcherQueue
 │   ├── ShellViewModel.cs           # Điều hướng trang & tìm kiếm chuyển tiếp
-│   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, thông báo & bố cục
-│   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc, hạn mức tháng & CRUD giao dịch
+│   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, hạn mức tháng, thông báo & bố cục
+│   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc & CRUD giao dịch
 │   ├── AccountsViewModel.cs        # Quản lý ví / thẻ & tổng tài sản
 │   └── SettingsViewModel.cs        # Giao diện & sao lưu/phục hồi CSDL
-└── Views/
-    ├── DashboardPage.xaml(.cs)     # Trang Tổng quan
-    ├── TransactionsPage.xaml(.cs)  # Trang Sổ giao dịch (ListView ảo hóa)
-    ├── AccountsPage.xaml(.cs)      # Trang Ví & Tài khoản
-    └── SettingsPage.xaml(.cs)      # Trang Cài đặt & Dữ liệu
+├── Views/
+│   ├── DashboardPage.xaml(.cs)     # Trang Tổng quan
+│   ├── TransactionsPage.xaml(.cs)  # Trang Sổ giao dịch (ListView ảo hóa)
+│   ├── AccountsPage.xaml(.cs)      # Trang Ví & Tài khoản
+│   └── SettingsPage.xaml(.cs)      # Trang Cài đặt & Dữ liệu
+└── Tests/
+    ├── Directory.Build.props       # Cấu hình dùng chung & liên kết mã nguồn cho kiểm thử
+    ├── Shared/
+    │   └── TestDatabase.cs         # Tạo và dọn dẹp CSDL tạm cho mỗi test
+    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit cho lớp dữ liệu SQLite
+    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest cho nghiệp vụ ngân sách & bố cục
 ```
 
 ---
@@ -75,6 +83,13 @@ dotnet build PersonalFinance.csproj
 
 # Chạy ứng dụng
 dotnet run --project PersonalFinance.csproj
+```
+
+### Chạy kiểm thử
+
+```powershell
+# Chạy toàn bộ kiểm thử (xUnit + MSTest)
+dotnet test PersonalFinance.slnx
 ```
 
 ### Chạy bằng Visual Studio 2026
