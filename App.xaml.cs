@@ -1,5 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 using PersonalFinance.Data;
 using PersonalFinance.Services;
 using AtomFinance.WinUI.Helpers;
@@ -25,6 +26,7 @@ public partial class App : Application
     public static ThemeService ThemeService { get; private set; } = null!;
     public static IDialogService DialogService { get; private set; } = null!;
     public static ShellViewModel ShellViewModel { get; private set; } = null!;
+    public static BillNotificationService? BillNotificationService { get; private set; }
 
     public App()
     {
@@ -41,7 +43,7 @@ public partial class App : Application
             FinanceService = new FinanceService(_sqliteDatabase);
             ThemeService = new ThemeService(FinanceService);
             DialogService = new DialogService(FinanceService);
-            ShellViewModel = new ShellViewModel(ThemeService);
+            ShellViewModel = new ShellViewModel(ThemeService, FinanceService);
         }
         catch (Exception ex)
         {
@@ -60,10 +62,52 @@ public partial class App : Application
             return;
         }
 
+        BillNotificationService = new BillNotificationService(FinanceService);
+        BillNotificationService.NotificationClicked += OnBillNotificationClicked;
+        BillNotificationService.Register();
+
+        bool launchedFromNotification = false;
+        try
+        {
+            var activatedArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+            launchedFromNotification = activatedArgs.Kind == ExtendedActivationKind.AppNotification;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("App.GetActivatedEventArgs", ex);
+        }
+
         _window = new MainWindow();
-        _window.Closed += (s, e) => _sqliteDatabase?.Dispose();
+        _window.Closed += (s, e) =>
+        {
+            BillNotificationService?.Unregister();
+            _sqliteDatabase?.Dispose();
+        };
         ThemeService.Initialize(_window);
         _window.Activate();
+
+        if (launchedFromNotification)
+        {
+            ShellViewModel.NavigateTo("Bills");
+        }
+
+        BillNotificationService.CheckAndShowDueNotifications();
+    }
+
+    private void OnBillNotificationClicked(object? sender, EventArgs e)
+    {
+        var dispatcher = _window?.DispatcherQueue;
+        if (dispatcher == null)
+            return;
+
+        dispatcher.TryEnqueue(() =>
+        {
+            ShellViewModel.NavigateTo("Bills");
+            if (_window is MainWindow mainWindow)
+            {
+                mainWindow.BringToFront();
+            }
+        });
     }
 
     private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

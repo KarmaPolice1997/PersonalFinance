@@ -14,6 +14,7 @@
   * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa.
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
   * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan.
+  * Quản lý **Hạn thanh toán** (một lần / hằng tháng / hằng năm), đánh dấu **Đã trả** kèm ghi nhận chi tiêu tự động, nhắc nhở trong ứng dụng (thẻ Tổng quan, thông báo, huy hiệu thanh bên) và thông báo Windows khi ứng dụng đang chạy.
 * **Động cơ SQLite Native (`winsqlite3.dll`):** Sử dụng các câu lệnh chuẩn bị sẵn (prepared statements), tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db`.
 * **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng trước khi phục hồi.
 
@@ -37,30 +38,36 @@ PersonalFinance/
 │   └── Formatters.cs               # Định dạng tiền tệ VND/USD, ngày tương đối, phân tích số tiền
 ├── Models/
 │   ├── Account.cs                  # Thực thể Ví & Tài khoản
+│   ├── Bill.cs                     # Thực thể Khoản cần trả & chu kỳ lặp
+│   ├── BillReminderPolicy.cs       # Quy tắc lọc nhắc hạn & chống lặp thông báo
+│   ├── BillSchedule.cs             # Tính trạng thái hạn trả & kỳ tiếp theo
 │   ├── Category.cs                 # Thực thể Danh mục Thu/Chi
 │   ├── Transaction.cs              # Thực thể Giao dịch tài chính
 │   ├── FinancialSummary.cs         # Tổng hợp tài sản, thu nhập, chi tiêu
-│   ├── DisplayModels.cs            # Model hiển thị UI (TransactionItem, AccountItem...)
+│   ├── DisplayModels.cs            # Model hiển thị UI (TransactionItem, AccountItem, BillItem...)
 │   └── Enums.cs                    # TransactionType, AccountType
 ├── Services/
+│   ├── BillNotificationService.cs  # Thông báo Windows (AppNotificationManager) cho khoản đến hạn
 │   ├── IFinanceService.cs          # Interface nghiệp vụ tài chính
 │   ├── FinanceService.cs           # Xử lý nghiệp vụ, lọc, thống kê & sự kiện DataChanged
 │   ├── IDialogService.cs           # Interface hộp thoại & FilePicker
-│   ├── DialogService.cs            # ContentDialog (Thêm/Sửa giao dịch, ví, danh mục) & Picker
+│   ├── DialogService.cs            # ContentDialog (Giao dịch, Ví, Danh mục, Hạn thanh toán) & Picker
 │   └── ThemeService.cs             # Quản lý và lưu trữ chế độ giao diện
 ├── Themes/
 │   └── Colors.xaml                 # Bảng màu Dark (Default) & Light
 ├── ViewModels/
 │   ├── ViewModelBase.cs            # Tự động đồng bộ dữ liệu qua DataChanged & DispatcherQueue
-│   ├── ShellViewModel.cs           # Điều hướng trang & tìm kiếm chuyển tiếp
-│   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, hạn mức tháng, thông báo & bố cục
+│   ├── ShellViewModel.cs           # Điều hướng trang, huy hiệu nhắc hạn & tìm kiếm chuyển tiếp
+│   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, hạn mức tháng, nhắc hạn & bố cục
 │   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc & CRUD giao dịch
 │   ├── AccountsViewModel.cs        # Quản lý ví / thẻ & tổng tài sản
-│   └── SettingsViewModel.cs        # Giao diện & sao lưu/phục hồi CSDL
+│   ├── BillsViewModel.cs           # Quản lý khoản cần trả & thanh toán nhanh
+│   └── SettingsViewModel.cs        # Giao diện, thông báo Windows & sao lưu/phục hồi CSDL
 ├── Views/
 │   ├── DashboardPage.xaml(.cs)     # Trang Tổng quan
 │   ├── TransactionsPage.xaml(.cs)  # Trang Sổ giao dịch (ListView ảo hóa)
 │   ├── AccountsPage.xaml(.cs)      # Trang Ví & Tài khoản
+│   ├── BillsPage.xaml(.cs)         # Trang Hạn thanh toán
 │   └── SettingsPage.xaml(.cs)      # Trang Cài đặt & Dữ liệu
 └── Tests/
     ├── Directory.Build.props       # Cấu hình dùng chung & liên kết mã nguồn cho kiểm thử

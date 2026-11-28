@@ -63,6 +63,9 @@ public class SqliteDatabase : IDisposable
     [DllImport(DllName, EntryPoint = "sqlite3_free", CallingConvention = CallingConvention.Winapi)]
     private static extern void sqlite3_free(IntPtr ptr);
 
+    [DllImport(DllName, EntryPoint = "sqlite3_changes", CallingConvention = CallingConvention.Winapi)]
+    private static extern int sqlite3_changes(IntPtr db);
+
     private IntPtr _db = IntPtr.Zero;
     private readonly string _dbPath;
 
@@ -261,6 +264,22 @@ public class SqliteDatabase : IDisposable
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS bills (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                amount REAL NOT NULL,
+                due_date TEXT NOT NULL,
+                anchor_day INTEGER NOT NULL,
+                recurrence INTEGER NOT NULL,
+                remind_days INTEGER NOT NULL,
+                category_id TEXT,
+                account_id TEXT,
+                note TEXT,
+                is_paid INTEGER NOT NULL,
+                last_paid_date TEXT,
+                created_at TEXT NOT NULL
+            );
         ";
         ExecuteNonQuery(ddl);
     }
@@ -274,7 +293,8 @@ public class SqliteDatabase : IDisposable
             ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM accounts LIMIT 1);") != 0 ||
             ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM categories LIMIT 1);") != 0 ||
             ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM transactions LIMIT 1);") != 0 ||
-            ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM settings LIMIT 1);") != 0;
+            ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM settings LIMIT 1);") != 0 ||
+            ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM bills LIMIT 1);") != 0;
 
         if (hasExistingData)
         {
@@ -1013,6 +1033,196 @@ public class SqliteDatabase : IDisposable
         finally
         {
             sqlite3_finalize(stmt);
+        }
+    }
+    #endregion
+
+    #region Bills CRUD
+    public List<Bill> GetBills()
+    {
+        Open();
+        var list = new List<Bill>();
+        const string sql = @"
+            SELECT id, name, amount, due_date, anchor_day, recurrence, remind_days,
+                   category_id, account_id, note, is_paid, last_paid_date, created_at
+            FROM bills;";
+
+        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
+        if (rc != SQLITE_OK)
+        {
+            throw new InvalidOperationException($"Lỗi chuẩn bị truy vấn danh sách khoản cần trả (mã {rc}): {GetLastErrorMessage()}");
+        }
+
+        try
+        {
+            int stepRc;
+            while ((stepRc = sqlite3_step(stmt)) == SQLITE_ROW)
+            {
+                string id = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 0)) ?? "";
+                string dueDateStr = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 3)) ?? "";
+                string? lastPaidStr = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 11));
+                string createdStr = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 12)) ?? "";
+
+                DateTime createdAt = ParseStoredDate(createdStr, id, "bills.created_at", DateTime.Now, "o");
+                DateTime dueDate = ParseStoredDate(dueDateStr, id, "bills.due_date", createdAt.Date, "yyyy-MM-dd").Date;
+                DateTime? lastPaidDate = string.IsNullOrWhiteSpace(lastPaidStr)
+                    ? null
+                    : ParseStoredDate(lastPaidStr, id, "bills.last_paid_date", dueDate, "yyyy-MM-dd").Date;
+
+                list.Add(new Bill
+                {
+                    Id = id,
+                    Name = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 1)) ?? "",
+                    Amount = Math.Round((decimal)sqlite3_column_double(stmt, 2), 2, MidpointRounding.AwayFromZero),
+                    DueDate = dueDate,
+                    AnchorDay = sqlite3_column_int(stmt, 4),
+                    Recurrence = (BillRecurrence)sqlite3_column_int(stmt, 5),
+                    RemindDaysBefore = sqlite3_column_int(stmt, 6),
+                    CategoryId = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 7)),
+                    AccountId = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 8)),
+                    Note = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 9)) ?? "",
+                    IsPaid = sqlite3_column_int(stmt, 10) != 0,
+                    LastPaidDate = lastPaidDate,
+                    CreatedAt = createdAt
+                });
+            }
+
+            if (stepRc != SQLITE_DONE)
+            {
+                throw new InvalidOperationException($"Lỗi đọc danh sách khoản cần trả (mã {stepRc}): {GetLastErrorMessage()}");
+            }
+        }
+        finally
+        {
+            sqlite3_finalize(stmt);
+        }
+
+        return list;
+    }
+
+    public void InsertBill(Bill b)
+    {
+        Open();
+        const string sql = @"
+            INSERT INTO bills (
+                id, name, amount, due_date, anchor_day, recurrence, remind_days,
+                category_id, account_id, note, is_paid, last_paid_date, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+
+        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
+        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
+
+        try
+        {
+            BindText(stmt, 1, b.Id);
+            BindText(stmt, 2, b.Name);
+            BindDouble(stmt, 3, (double)b.Amount);
+            BindText(stmt, 4, b.DueDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            BindInt(stmt, 5, b.AnchorDay);
+            BindInt(stmt, 6, (int)b.Recurrence);
+            BindInt(stmt, 7, b.RemindDaysBefore);
+            BindText(stmt, 8, b.CategoryId);
+            BindText(stmt, 9, b.AccountId);
+            BindText(stmt, 10, b.Note);
+            BindInt(stmt, 11, b.IsPaid ? 1 : 0);
+            BindText(stmt, 12, b.LastPaidDate?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            BindText(stmt, 13, b.CreatedAt.ToString("o", CultureInfo.InvariantCulture));
+            StepOrThrow(stmt);
+        }
+        finally
+        {
+            sqlite3_finalize(stmt);
+        }
+    }
+
+    public void UpdateBill(Bill b)
+    {
+        Open();
+        const string sql = @"
+            UPDATE bills
+            SET name = ?, amount = ?, due_date = ?, anchor_day = ?, recurrence = ?, remind_days = ?,
+                category_id = ?, account_id = ?, note = ?, is_paid = ?, last_paid_date = ?
+            WHERE id = ?;";
+
+        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
+        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
+
+        try
+        {
+            BindText(stmt, 1, b.Name);
+            BindDouble(stmt, 2, (double)b.Amount);
+            BindText(stmt, 3, b.DueDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            BindInt(stmt, 4, b.AnchorDay);
+            BindInt(stmt, 5, (int)b.Recurrence);
+            BindInt(stmt, 6, b.RemindDaysBefore);
+            BindText(stmt, 7, b.CategoryId);
+            BindText(stmt, 8, b.AccountId);
+            BindText(stmt, 9, b.Note);
+            BindInt(stmt, 10, b.IsPaid ? 1 : 0);
+            BindText(stmt, 11, b.LastPaidDate?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            BindText(stmt, 12, b.Id);
+            StepOrThrow(stmt);
+
+            if (sqlite3_changes(_db) == 0)
+            {
+                throw new InvalidOperationException($"Không tìm thấy khoản cần trả với mã '{b.Id}'.");
+            }
+        }
+        finally
+        {
+            sqlite3_finalize(stmt);
+        }
+    }
+
+    public void DeleteBill(string id)
+    {
+        Open();
+        const string sql = "DELETE FROM bills WHERE id = ?;";
+        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
+        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
+
+        try
+        {
+            BindText(stmt, 1, id);
+            StepOrThrow(stmt);
+        }
+        finally
+        {
+            sqlite3_finalize(stmt);
+        }
+    }
+
+    public void PayBill(Bill updated, Transaction? expense)
+    {
+        Open();
+        ExecuteNonQuery("BEGIN IMMEDIATE;");
+        try
+        {
+            if (expense != null)
+            {
+                InsertTransaction(expense, recalculate: false);
+            }
+
+            UpdateBill(updated);
+
+            if (expense != null)
+            {
+                RecalculateBalances(useTransaction: false);
+            }
+
+            ExecuteNonQuery("COMMIT;");
+        }
+        catch
+        {
+            try
+            {
+                ExecuteNonQuery("ROLLBACK;");
+            }
+            catch
+            {
+                // Ignore rollback failure when no active transaction remains
+            }
+            throw;
         }
     }
     #endregion

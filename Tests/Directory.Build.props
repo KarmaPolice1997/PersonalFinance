@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Account.cs" Link="App\Models\Account.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Bill.cs" Link="App\Models\Bill.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\BillReminderPolicy.cs" Link="App\Models\BillReminderPolicy.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\BillSchedule.cs" Link="App\Models\BillSchedule.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Category.cs" Link="App\Models\Category.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Enums.cs" Link="App\Models\Enums.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\FinancialSummary.cs" Link="App\Models\FinancialSummary.cs" />

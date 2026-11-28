@@ -1,14 +1,20 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using AtomFinance.WinUI.Services;
 using AtomFinance.WinUI.Views;
+using PersonalFinance.Models;
+using PersonalFinance.Services;
 
 namespace AtomFinance.WinUI.ViewModels;
 
 public partial class ShellViewModel : ObservableObject
 {
     private readonly ThemeService _themeService;
+    private readonly IFinanceService _financeService;
+    private readonly DispatcherQueue? _dispatcherQueue;
     private Frame? _contentFrame;
 
     [ObservableProperty]
@@ -17,9 +23,39 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     public partial string PendingSearchQuery { get; set; } = string.Empty;
 
-    public ShellViewModel(ThemeService themeService)
+    [ObservableProperty]
+    public partial string BillReminderBadgeText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial Visibility BillReminderBadgeVisibility { get; set; } = Visibility.Collapsed;
+
+    public ShellViewModel(ThemeService themeService, IFinanceService financeService)
     {
         _themeService = themeService;
+        _financeService = financeService;
+        _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+
+        _financeService.DataChanged += OnFinanceDataChanged;
+        RefreshBillReminderBadge();
+    }
+
+    private void OnFinanceDataChanged(object? sender, EventArgs e)
+    {
+        if (_dispatcherQueue != null && !_dispatcherQueue.HasThreadAccess)
+        {
+            _dispatcherQueue.TryEnqueue(RefreshBillReminderBadge);
+        }
+        else
+        {
+            RefreshBillReminderBadge();
+        }
+    }
+
+    public void RefreshBillReminderBadge()
+    {
+        int count = BillReminderPolicy.Evaluate(_financeService.GetBills(), DateTime.Today).TotalDueCount;
+        BillReminderBadgeText = count > 99 ? "99+" : count.ToString();
+        BillReminderBadgeVisibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void SetFrame(Frame frame)
@@ -37,6 +73,7 @@ public partial class ShellViewModel : ObservableObject
         {
             "Transactions" => typeof(TransactionsPage),
             "Accounts" => typeof(AccountsPage),
+            "Bills" => typeof(BillsPage),
             "Settings" => typeof(SettingsPage),
             _ => typeof(DashboardPage)
         };

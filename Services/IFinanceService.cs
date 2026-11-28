@@ -41,6 +41,13 @@ public interface IFinanceService
     void BackupDatabase(string targetPath);
     void RestoreDatabase(string sourcePath);
 
+    // Khoản cần trả / nhắc hạn thanh toán
+    List<Bill> GetBills();
+    void CreateBill(Bill bill);
+    void UpdateBill(Bill bill);
+    void DeleteBill(string id);
+    Bill PayBill(string billId, DateTime paidDate, decimal amount, string? accountId, bool recordTransaction = true);
+
     // Cài đặt ứng dụng
     decimal GetMonthlyBudget();
     void SetMonthlyBudget(decimal amount);

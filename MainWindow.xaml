@@ -82,6 +82,33 @@
                             <Border x:Name="IndicatorAccounts" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
                         </Grid>
 
+                        <!-- Bills / Due Reminders -->
+                        <Grid Height="44">
+                            <Button x:Name="NavBillsBtn"
+                                    Background="Transparent" BorderThickness="0"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    AutomationProperties.Name="Hạn thanh toán"
+                                    ToolTipService.ToolTip="Hạn thanh toán">
+                                <Grid>
+                                    <FontIcon Glyph="&#xE787;" FontSize="18" Foreground="{ThemeResource TextPrimaryBrush}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Background="{ThemeResource AccentRedBrush}"
+                                            CornerRadius="8"
+                                            MinWidth="16" Height="16"
+                                            Padding="4,0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Margin="0,2,10,0"
+                                            Visibility="{x:Bind ViewModel.BillReminderBadgeVisibility, Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind ViewModel.BillReminderBadgeText, Mode=OneWay}"
+                                                   FontSize="10" FontWeight="Bold"
+                                                   Foreground="#FFFFFF"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                            </Button>
+                            <Border x:Name="IndicatorBills" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Grid>
+
                         <!-- Settings -->
                         <Grid Height="44">
                             <Button x:Name="NavSettingsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ToolTipService.ToolTip="Cài đặt &amp; Sao lưu (Settings)">

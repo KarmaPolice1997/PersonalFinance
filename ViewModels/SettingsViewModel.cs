@@ -11,6 +11,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IFinanceService _financeService;
     private readonly IDialogService _dialogService;
     private readonly ThemeService _themeService;
+    private readonly BillNotificationService? _billNotificationService;
 
     [ObservableProperty]
     public partial string DatabasePath { get; set; } = string.Empty;
@@ -18,13 +19,36 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial int SelectedThemeIndex { get; set; } = 0;
 
-    public SettingsViewModel(IFinanceService financeService, IDialogService dialogService, ThemeService themeService)
+    [ObservableProperty]
+    public partial bool WindowsBillNotificationsEnabled { get; set; } = true;
+
+    [ObservableProperty]
+    public partial Visibility WindowsNotificationsDisabledNoteVisibility { get; set; } = Visibility.Collapsed;
+
+    public SettingsViewModel(
+        IFinanceService financeService,
+        IDialogService dialogService,
+        ThemeService themeService,
+        BillNotificationService? billNotificationService = null)
     {
         _financeService = financeService;
         _dialogService = dialogService;
         _themeService = themeService;
+        _billNotificationService = billNotificationService;
 
         DatabasePath = _financeService.DatabasePath;
+
+        if (_billNotificationService != null)
+        {
+            WindowsBillNotificationsEnabled = _billNotificationService.IsEnabled;
+            WindowsNotificationsDisabledNoteVisibility = (!_billNotificationService.IsRegistered || _billNotificationService.IsDisabledByWindows)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+        else
+        {
+            WindowsNotificationsDisabledNoteVisibility = Visibility.Visible;
+        }
 
         SelectedThemeIndex = _themeService.CurrentTheme switch
         {
@@ -56,6 +80,14 @@ public partial class SettingsViewModel : ObservableObject
         if (_themeService.CurrentTheme != theme)
         {
             _themeService.SetTheme(theme);
+        }
+    }
+
+    partial void OnWindowsBillNotificationsEnabledChanged(bool value)
+    {
+        if (_billNotificationService != null && _billNotificationService.IsEnabled != value)
+        {
+            _billNotificationService.IsEnabled = value;
         }
     }
 

@@ -725,6 +725,402 @@ public class DialogService : IDialogService
         await ShowMessageAsync("Đã lưu hạn mức", $"Hạn mức chi tiêu tháng mới là {Formatters.Currency(savedAmount)}.");
     }
 
+    public Task<Bill?> ShowAddBillDialogAsync() =>
+        ShowBillDialogInternalAsync(null);
+
+    public Task<Bill?> ShowEditBillDialogAsync(Bill existing) =>
+        ShowBillDialogInternalAsync(existing);
+
+    private async Task<Bill?> ShowBillDialogInternalAsync(Bill? existing)
+    {
+        if (CurrentXamlRoot == null) return null;
+
+        bool isEdit = existing != null;
+        var expenseCategories = _financeService.GetAllCategories(TransactionType.Expense);
+        var accounts = _financeService.GetAllAccounts();
+
+        var stack = new StackPanel { Spacing = 12, Width = 380 };
+
+        var nameBox = new TextBox
+        {
+            Header = "Tên khoản cần trả",
+            PlaceholderText = "Ví dụ: Tiền điện, Internet, Tiền nhà",
+            Text = existing?.Name ?? string.Empty
+        };
+
+        var amountBox = new TextBox
+        {
+            Header = "Số tiền dự kiến (VND)",
+            PlaceholderText = "Để trống nếu thay đổi mỗi kỳ",
+            Text = existing != null && existing.Amount > 0m ? existing.Amount.ToString("N0", CultureInfo.InvariantCulture) : string.Empty
+        };
+
+        var dueDatePicker = new CalendarDatePicker
+        {
+            Header = "Ngày hạn trả",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Date = existing != null ? new DateTimeOffset(existing.DueDate) : new DateTimeOffset(DateTime.Today)
+        };
+
+        var recurrenceCombo = new ComboBox
+        {
+            Header = "Lặp lại",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            SelectedIndex = existing != null ? Math.Clamp((int)existing.Recurrence, 0, 2) : 1
+        };
+        recurrenceCombo.Items.Add("Một lần");
+        recurrenceCombo.Items.Add("Hằng tháng");
+        recurrenceCombo.Items.Add("Hằng năm");
+
+        var remindBox = new NumberBox
+        {
+            Header = "Nhắc trước (ngày)",
+            Minimum = 0,
+            Maximum = Bill.MaxRemindDaysBefore,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            Value = existing?.RemindDaysBefore ?? Bill.DefaultRemindDaysBefore
+        };
+
+        var catCombo = new ComboBox { Header = "Danh mục chi (tùy chọn)", HorizontalAlignment = HorizontalAlignment.Stretch };
+        catCombo.Items.Add("Không chọn");
+        int catIdx = 0;
+        for (int i = 0; i < expenseCategories.Count; i++)
+        {
+            catCombo.Items.Add(expenseCategories[i].Name);
+            if (existing?.CategoryId == expenseCategories[i].Id)
+            {
+                catIdx = i + 1;
+            }
+        }
+        catCombo.SelectedIndex = catIdx;
+
+        var accCombo = new ComboBox { Header = "Tài khoản trả mặc định (tùy chọn)", HorizontalAlignment = HorizontalAlignment.Stretch };
+        accCombo.Items.Add("Không chọn");
+        int accIdx = 0;
+        for (int i = 0; i < accounts.Count; i++)
+        {
+            accCombo.Items.Add(accounts[i].Name);
+            if (existing?.AccountId == accounts[i].Id)
+            {
+                accIdx = i + 1;
+            }
+        }
+        accCombo.SelectedIndex = accIdx;
+
+        var noteBox = new TextBox
+        {
+            Header = "Ghi chú",
+            PlaceholderText = "Mã khách hàng, thông tin thêm...",
+            Text = existing?.Note ?? string.Empty
+        };
+
+        var errorText = new TextBlock
+        {
+            Foreground = Formatters.RedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
+        };
+
+        stack.Children.Add(nameBox);
+        stack.Children.Add(amountBox);
+        stack.Children.Add(dueDatePicker);
+        stack.Children.Add(recurrenceCombo);
+        stack.Children.Add(remindBox);
+        stack.Children.Add(catCombo);
+        stack.Children.Add(accCombo);
+        stack.Children.Add(noteBox);
+        stack.Children.Add(errorText);
+
+        var scroll = new ScrollViewer
+        {
+            MaxHeight = 460,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = stack
+        };
+
+        var dlg = new ContentDialog
+        {
+            XamlRoot = CurrentXamlRoot,
+            RequestedTheme = DialogTheme,
+            Title = isEdit ? "Sửa khoản cần trả" : "Thêm khoản cần trả",
+            PrimaryButtonText = isEdit ? "Cập nhật" : "Lưu khoản",
+            CloseButtonText = "Hủy",
+            DefaultButton = ContentDialogButton.Primary,
+            Content = scroll
+        };
+
+        Bill? savedBill = null;
+        dlg.PrimaryButtonClick += (_, args) =>
+        {
+            void Fail(string message)
+            {
+                errorText.Text = message;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+            }
+
+            errorText.Visibility = Visibility.Collapsed;
+
+            if (string.IsNullOrWhiteSpace(nameBox.Text))
+            {
+                Fail("Tên khoản cần trả không được để trống.");
+                return;
+            }
+
+            decimal amount = 0m;
+            if (!string.IsNullOrWhiteSpace(amountBox.Text) &&
+                (!Formatters.TryParseCurrency(amountBox.Text, out amount) || amount < 0m))
+            {
+                Fail("Số tiền không hợp lệ (để trống nếu thay đổi mỗi kỳ).");
+                return;
+            }
+
+            if (!dueDatePicker.Date.HasValue)
+            {
+                Fail("Vui lòng chọn ngày hạn trả.");
+                return;
+            }
+
+            if (double.IsNaN(remindBox.Value) || remindBox.Value < 0 || remindBox.Value > Bill.MaxRemindDaysBefore)
+            {
+                Fail($"Số ngày nhắc trước phải từ 0 đến {Bill.MaxRemindDaysBefore}.");
+                return;
+            }
+
+            DateTime selectedDueDate = dueDatePicker.Date.Value.Date;
+            int remindDays = (int)Math.Round(remindBox.Value);
+            var recurrence = (BillRecurrence)Math.Clamp(recurrenceCombo.SelectedIndex, 0, 2);
+            string? selectedCategoryId = catCombo.SelectedIndex > 0 && catCombo.SelectedIndex - 1 < expenseCategories.Count
+                ? expenseCategories[catCombo.SelectedIndex - 1].Id
+                : null;
+            string? selectedAccountId = accCombo.SelectedIndex > 0 && accCombo.SelectedIndex - 1 < accounts.Count
+                ? accounts[accCombo.SelectedIndex - 1].Id
+                : null;
+
+            try
+            {
+                if (isEdit && existing != null)
+                {
+                    int anchorDay = selectedDueDate != existing.DueDate.Date
+                        ? selectedDueDate.Day
+                        : existing.AnchorDay;
+
+                    var updated = new Bill
+                    {
+                        Id = existing.Id,
+                        Name = nameBox.Text.Trim(),
+                        Amount = amount,
+                        DueDate = selectedDueDate,
+                        AnchorDay = anchorDay,
+                        Recurrence = recurrence,
+                        RemindDaysBefore = remindDays,
+                        CategoryId = selectedCategoryId,
+                        AccountId = selectedAccountId,
+                        Note = noteBox.Text.Trim(),
+                        IsPaid = recurrence != BillRecurrence.None ? false : existing.IsPaid,
+                        LastPaidDate = existing.LastPaidDate,
+                        CreatedAt = existing.CreatedAt
+                    };
+                    _financeService.UpdateBill(updated);
+                    savedBill = updated;
+                }
+                else
+                {
+                    var newBill = new Bill
+                    {
+                        Name = nameBox.Text.Trim(),
+                        Amount = amount,
+                        DueDate = selectedDueDate,
+                        AnchorDay = selectedDueDate.Day,
+                        Recurrence = recurrence,
+                        RemindDaysBefore = remindDays,
+                        CategoryId = selectedCategoryId,
+                        AccountId = selectedAccountId,
+                        Note = noteBox.Text.Trim()
+                    };
+                    _financeService.CreateBill(newBill);
+                    savedBill = newBill;
+                }
+            }
+            catch (Exception ex)
+            {
+                Fail(ex.Message);
+            }
+        };
+
+        var result = await dlg.ShowAsync();
+        if (result != ContentDialogResult.Primary || savedBill == null)
+            return null;
+
+        App.BillNotificationService?.CheckAndShowDueNotifications();
+        return savedBill;
+    }
+
+    public async Task<Bill?> ShowPayBillDialogAsync(Bill bill)
+    {
+        if (CurrentXamlRoot == null) return null;
+
+        var accounts = _financeService.GetAllAccounts();
+        var stack = new StackPanel { Spacing = 12, Width = 360 };
+
+        stack.Children.Add(new TextBlock
+        {
+            Text = $"{bill.Name} · hạn trả {BillSchedule.FormatDate(bill.DueDate)}",
+            FontSize = 13,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap
+        });
+
+        var amountBox = new TextBox
+        {
+            Header = "Số tiền thanh toán (VND)",
+            PlaceholderText = "Ví dụ: 1,200,000",
+            Text = bill.Amount > 0m ? bill.Amount.ToString("N0", CultureInfo.InvariantCulture) : string.Empty
+        };
+
+        var paidDatePicker = new CalendarDatePicker
+        {
+            Header = "Ngày thanh toán",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Date = new DateTimeOffset(DateTime.Today)
+        };
+
+        var accCombo = new ComboBox
+        {
+            Header = "Tài khoản thanh toán",
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        int selectedAccIdx = 0;
+        for (int i = 0; i < accounts.Count; i++)
+        {
+            accCombo.Items.Add(accounts[i].Name);
+            if (bill.AccountId == accounts[i].Id)
+            {
+                selectedAccIdx = i;
+            }
+        }
+        if (accCombo.Items.Count > 0)
+        {
+            accCombo.SelectedIndex = selectedAccIdx;
+        }
+
+        var recordTxCheck = new CheckBox
+        {
+            Content = "Ghi vào sổ giao dịch",
+            IsChecked = true
+        };
+
+        var errorText = new TextBlock
+        {
+            Foreground = Formatters.RedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
+        };
+
+        void SyncAccountAvailability()
+        {
+            bool recordTx = recordTxCheck.IsChecked == true;
+            accCombo.IsEnabled = recordTx && accounts.Count > 0;
+            amountBox.IsEnabled = recordTx;
+            if (recordTx && accounts.Count == 0)
+            {
+                errorText.Text = "Chưa có tài khoản để ghi chi tiêu. Bỏ chọn 'Ghi vào sổ giao dịch' hoặc tạo ví trước.";
+                errorText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                errorText.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        recordTxCheck.Checked += (_, _) => SyncAccountAvailability();
+        recordTxCheck.Unchecked += (_, _) => SyncAccountAvailability();
+        SyncAccountAvailability();
+
+        stack.Children.Add(amountBox);
+        stack.Children.Add(paidDatePicker);
+        stack.Children.Add(accCombo);
+        stack.Children.Add(recordTxCheck);
+
+        if (bill.Recurrence != BillRecurrence.None)
+        {
+            DateTime nextDate = BillSchedule.NextDueDate(bill.DueDate, bill.Recurrence, bill.AnchorDay);
+            stack.Children.Add(new TextBlock
+            {
+                Text = $"Kỳ tiếp theo: {BillSchedule.FormatDate(nextDate)}",
+                FontSize = 12,
+                Opacity = 0.8,
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+
+        stack.Children.Add(errorText);
+
+        var dlg = new ContentDialog
+        {
+            XamlRoot = CurrentXamlRoot,
+            RequestedTheme = DialogTheme,
+            Title = "Xác nhận đã trả",
+            PrimaryButtonText = "Đã trả",
+            CloseButtonText = "Hủy",
+            DefaultButton = ContentDialogButton.Primary,
+            Content = stack
+        };
+
+        Bill? updatedBill = null;
+        dlg.PrimaryButtonClick += (_, args) =>
+        {
+            void Fail(string message)
+            {
+                errorText.Text = message;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+            }
+
+            errorText.Visibility = Visibility.Collapsed;
+
+            bool recordTx = recordTxCheck.IsChecked == true;
+            decimal amount = 0m;
+            string? accountId = null;
+
+            if (recordTx)
+            {
+                if (!Formatters.TryParseCurrency(amountBox.Text, out amount) || amount <= 0m)
+                {
+                    Fail("Vui lòng nhập số tiền thanh toán hợp lệ (lớn hơn 0).");
+                    return;
+                }
+
+                if (accounts.Count == 0 || accCombo.SelectedIndex < 0 || accCombo.SelectedIndex >= accounts.Count)
+                {
+                    Fail("Vui lòng chọn tài khoản thanh toán.");
+                    return;
+                }
+
+                accountId = accounts[accCombo.SelectedIndex].Id;
+            }
+
+            DateTime paidDate = paidDatePicker.Date?.DateTime ?? DateTime.Today;
+
+            try
+            {
+                updatedBill = _financeService.PayBill(bill.Id, paidDate, amount, accountId, recordTx);
+            }
+            catch (Exception ex)
+            {
+                Fail(ex.Message);
+            }
+        };
+
+        var result = await dlg.ShowAsync();
+        if (result != ContentDialogResult.Primary || updatedBill == null)
+            return null;
+
+        return updatedBill;
+    }
+
     public async Task<string?> PickSaveDatabaseFileAsync()
     {
         try

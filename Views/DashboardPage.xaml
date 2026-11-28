@@ -531,6 +531,86 @@
                 <!-- Limit & Activity Scroll -->
                 <ScrollViewer x:Name="RightPanelScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Padding="24,24,24,20" Spacing="24">
+                        <!-- Due Bill Reminders Card (shown only when reminders exist) -->
+                        <Border Visibility="{x:Bind ViewModel.DueBillsCardVisibility, Mode=OneWay}"
+                                Background="{ThemeResource SurfaceCardBrush}"
+                                BorderBrush="{ThemeResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16" Padding="18">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="Sắp đến hạn thanh toán"
+                                               FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource TextPrimaryBrush}"
+                                               MaxLines="1" TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1"
+                                            Command="{x:Bind ViewModel.GoToBillsCommand}"
+                                            Content="Xem tất cả"
+                                            FontSize="11" FontWeight="SemiBold"
+                                            Background="Transparent" BorderThickness="0"
+                                            Foreground="{ThemeResource AccentPurpleTextBrush}"
+                                            Padding="6,2"/>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.DueBillReminders, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:BillItem">
+                                            <Border Background="{ThemeResource SurfaceAltBrush}"
+                                                    BorderBrush="{ThemeResource BorderLightBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="12"
+                                                    Padding="12,10"
+                                                    Margin="0,0,0,8">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="4">
+                                                        <TextBlock Text="{x:Bind Name}"
+                                                                   FontSize="13" FontWeight="SemiBold"
+                                                                   Foreground="{ThemeResource TextPrimaryBrush}"
+                                                                   MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <Border Background="{x:Bind StatusBgBrush}"
+                                                                    BorderBrush="{x:Bind StatusBorderBrush}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="6"
+                                                                    Padding="6,1">
+                                                                <TextBlock Text="{x:Bind StatusText}"
+                                                                           FontSize="10" FontWeight="SemiBold"
+                                                                           Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                                            </Border>
+                                                            <TextBlock Text="{x:Bind AmountText}"
+                                                                       FontSize="11"
+                                                                       Foreground="{ThemeResource TextSecondaryBrush}"
+                                                                       VerticalAlignment="Center"
+                                                                       MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1"
+                                                            Click="OnPayBillClicked"
+                                                            Tag="{x:Bind Id}"
+                                                            Content="Đã trả"
+                                                            FontSize="11" FontWeight="SemiBold"
+                                                            Background="{ThemeResource AccentPurpleBgBrush}"
+                                                            Foreground="{ThemeResource AccentPurpleTextBrush}"
+                                                            CornerRadius="8" Padding="10,5" BorderThickness="0"
+                                                            VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Internet Limit Progress -->
                         <Border Background="{ThemeResource SurfaceCardBrush}"
                                 BorderBrush="{ThemeResource BorderBrush}"

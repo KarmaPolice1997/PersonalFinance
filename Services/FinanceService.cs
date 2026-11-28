@@ -225,6 +225,94 @@ public class FinanceService : IFinanceService
         }
     }
 
+    public List<Bill> GetBills() => BillSchedule.Sort(_db.GetBills());
+
+    public void CreateBill(Bill bill)
+    {
+        ValidateAndNormalizeBill(bill);
+        _db.InsertBill(bill);
+        DataChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void UpdateBill(Bill bill)
+    {
+        ValidateAndNormalizeBill(bill);
+        _db.UpdateBill(bill);
+        DataChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void DeleteBill(string id)
+    {
+        _db.DeleteBill(id);
+        DataChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Bill PayBill(string billId, DateTime paidDate, decimal amount, string? accountId, bool recordTransaction = true)
+    {
+        var existing = _db.GetBills().FirstOrDefault(b => b.Id == billId)
+            ?? throw new InvalidOperationException($"Không tìm thấy khoản cần trả với mã '{billId}'.");
+
+        Transaction? expense = null;
+        if (recordTransaction)
+        {
+            if (amount <= 0m)
+            {
+                throw new ArgumentException("Số tiền thanh toán phải lớn hơn 0 khi ghi vào sổ giao dịch.", nameof(amount));
+            }
+
+            if (string.IsNullOrWhiteSpace(accountId) || !_db.GetAccounts().Any(a => a.Id == accountId))
+            {
+                throw new ArgumentException("Vui lòng chọn tài khoản thanh toán hợp lệ.", nameof(accountId));
+            }
+
+            string? validCategoryId = existing.CategoryId != null &&
+                _db.GetCategories().Any(c => c.Id == existing.CategoryId)
+                ? existing.CategoryId
+                : null;
+
+            DateTime txDate = paidDate.TimeOfDay == TimeSpan.Zero && paidDate.Date == DateTime.Today
+                ? DateTime.Now
+                : paidDate;
+
+            expense = new Transaction
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                TransactionDate = txDate,
+                Amount = amount,
+                Type = TransactionType.Expense,
+                CategoryId = validCategoryId,
+                SourceAccountId = accountId,
+                Note = $"Thanh toán: {existing.Name}",
+                CreatedAt = DateTime.Now
+            };
+        }
+
+        var updated = BillSchedule.ApplyPayment(existing, paidDate);
+        _db.PayBill(updated, expense);
+        DataChanged?.Invoke(this, EventArgs.Empty);
+        return updated;
+    }
+
+    private static void ValidateAndNormalizeBill(Bill bill)
+    {
+        if (string.IsNullOrWhiteSpace(bill.Name))
+            throw new ArgumentException("Tên khoản cần trả không được để trống.", nameof(bill));
+
+        if (bill.Amount < 0m)
+            throw new ArgumentException("Số tiền không được âm.", nameof(bill));
+
+        if (bill.RemindDaysBefore < 0 || bill.RemindDaysBefore > Bill.MaxRemindDaysBefore)
+            throw new ArgumentException($"Số ngày nhắc trước phải nằm trong khoảng 0–{Bill.MaxRemindDaysBefore}.", nameof(bill));
+
+        bill.Name = bill.Name.Trim();
+        bill.Note = bill.Note?.Trim() ?? string.Empty;
+        bill.DueDate = bill.DueDate.Date;
+        if (bill.AnchorDay is < 1 or > 31)
+        {
+            bill.AnchorDay = bill.DueDate.Day;
+        }
+    }
+
     public decimal GetMonthlyBudget()
     {
         string raw = _db.GetSetting(MonthlyBudgetKey, string.Empty);

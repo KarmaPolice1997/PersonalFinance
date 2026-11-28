@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using AtomFinance.WinUI.ViewModels;
@@ -16,8 +17,13 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hWnd);
+
     private double _lastScale;
     private bool _xamlRootSubscribed;
+    private DateTime _lastObservedDate = DateTime.Today;
+    private readonly DispatcherQueueTimer _dateCheckTimer;
 
     public ShellViewModel ViewModel => App.ShellViewModel;
 
@@ -51,13 +57,47 @@ public sealed partial class MainWindow : Window
         NavDashboardBtn.Click += (s, e) => ViewModel.NavigateTo("Dashboard");
         NavTransactionsBtn.Click += (s, e) => ViewModel.NavigateTo("Transactions");
         NavAccountsBtn.Click += (s, e) => ViewModel.NavigateTo("Accounts");
+        NavBillsBtn.Click += (s, e) => ViewModel.NavigateTo("Bills");
         NavSettingsBtn.Click += (s, e) => ViewModel.NavigateTo("Settings");
         LogoBtn.Click += (s, e) => ViewModel.NavigateTo("Dashboard");
         ThemeToggleBtn.Click += (s, e) => ViewModel.ToggleTheme();
 
+        // Check every 60s whether the calendar day rolled over while running
+        _dateCheckTimer = DispatcherQueue.CreateTimer();
+        _dateCheckTimer.Interval = TimeSpan.FromSeconds(60);
+        _dateCheckTimer.Tick += OnDateCheckTimerTick;
+        _dateCheckTimer.Start();
+        Closed += (_, _) => _dateCheckTimer.Stop();
+
         // Initialize frame in ShellViewModel and navigate to Dashboard
         ViewModel.SetFrame(RootFrame);
         UpdateNavIndicators("Dashboard");
+    }
+
+    public void BringToFront()
+    {
+        if (AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
+        {
+            presenter.Restore();
+        }
+
+        Activate();
+        nint hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (hwnd != nint.Zero)
+        {
+            SetForegroundWindow(hwnd);
+        }
+    }
+
+    private void OnDateCheckTimerTick(DispatcherQueueTimer sender, object args)
+    {
+        DateTime today = DateTime.Today;
+        if (today != _lastObservedDate)
+        {
+            _lastObservedDate = today;
+            App.FinanceService.NotifyDataChanged();
+            App.BillNotificationService?.CheckAndShowDueNotifications(today);
+        }
     }
 
     private double GetInitialScale()
@@ -126,6 +166,7 @@ public sealed partial class MainWindow : Window
         IndicatorDashboard.Visibility = activePage == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorTransactions.Visibility = activePage == "Transactions" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorAccounts.Visibility = activePage == "Accounts" ? Visibility.Visible : Visibility.Collapsed;
+        IndicatorBills.Visibility = activePage == "Bills" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorSettings.Visibility = activePage == "Settings" ? Visibility.Visible : Visibility.Collapsed;
     }
 }

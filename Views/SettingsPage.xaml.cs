@@ -14,7 +14,7 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
 
-        ViewModel = new SettingsViewModel(App.FinanceService, App.DialogService, App.ThemeService);
+        ViewModel = new SettingsViewModel(App.FinanceService, App.DialogService, App.ThemeService, App.BillNotificationService);
     }
 
     public bool IsThemeOptionSelected(int selectedIndex, int targetIndex)
