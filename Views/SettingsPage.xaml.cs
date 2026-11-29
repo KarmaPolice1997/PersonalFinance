@@ -14,12 +14,22 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
 
-        ViewModel = new SettingsViewModel(App.FinanceService, App.DialogService, App.ThemeService, App.BillNotificationService);
+        ViewModel = new SettingsViewModel(
+            App.FinanceService,
+            App.DialogService,
+            App.ThemeService,
+            App.BillNotificationService,
+            App.UpdateService);
     }
 
     public bool IsThemeOptionSelected(int selectedIndex, int targetIndex)
     {
         return selectedIndex == targetIndex;
+    }
+
+    public bool IsNotCheckingUpdate(bool isChecking)
+    {
+        return !isChecking;
     }
 
     private void OnThemeOptionChecked(object sender, RoutedEventArgs e)

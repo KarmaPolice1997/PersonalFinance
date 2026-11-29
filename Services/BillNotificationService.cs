@@ -60,6 +60,12 @@ public sealed class BillNotificationService
 
         try
         {
+            if (!AppNotificationManager.IsSupported())
+            {
+                ErrorLog.Log("BillNotificationService.Register", new PlatformNotSupportedException("AppNotificationManager is not supported in this environment."));
+                return;
+            }
+
             AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
             AppNotificationManager.Default.Register();
             IsRegistered = true;

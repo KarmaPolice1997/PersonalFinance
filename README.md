@@ -24,8 +24,12 @@
 
 ```text
 PersonalFinance/
+├── .github/workflows/release.yml   # GitHub Actions đóng gói & phát hành Velopack khi gắn tag v*
 ├── App.xaml / App.xaml.cs          # Khởi tạo ứng dụng, services và MainWindow
+├── Program.cs                      # Điểm vào tùy biến chạy VelopackApp trước WinUI 3
 ├── MainWindow.xaml(.cs)            # Shell chính với thanh điều hướng bên trái & Frame
+├── scripts/
+│   └── pack-velopack.ps1           # Script đóng gói bộ cài đặt Velopack (win-x64) cục bộ
 ├── Controls/
 │   ├── EqualColumnsPanel.cs        # Panel chia cột đều cho biểu đồ 7 ngày
 │   ├── PaneSplitter.cs             # Thanh chia khung kéo thả + lưu kích thước
@@ -52,7 +56,8 @@ PersonalFinance/
 │   ├── FinanceService.cs           # Xử lý nghiệp vụ, lọc, thống kê & sự kiện DataChanged
 │   ├── IDialogService.cs           # Interface hộp thoại & FilePicker
 │   ├── DialogService.cs            # ContentDialog (Giao dịch, Ví, Danh mục, Hạn thanh toán) & Picker
-│   └── ThemeService.cs             # Quản lý và lưu trữ chế độ giao diện
+│   ├── ThemeService.cs             # Quản lý và lưu trữ chế độ giao diện
+│   └── UpdateService.cs            # Kiểm tra và áp dụng cập nhật qua GitHub Releases (Velopack)
 ├── Themes/
 │   └── Colors.xaml                 # Bảng màu Dark (Default) & Light
 ├── ViewModels/
@@ -105,3 +110,17 @@ dotnet test PersonalFinance.slnx
 2. Trên thanh công cụ, kiểm tra cấu hình là **Debug | x64** (hoặc `x86` / `ARM64` tùy máy).
 3. Đảm bảo profile khởi chạy là **AtomFinance.WinUI (Unpackaged)** (phù hợp với `WindowsPackageType=None`).
 4. Nhấn **F5** (hoặc nút **▶ AtomFinance.WinUI (Unpackaged)**) để biên dịch và chạy ứng dụng.
+
+### Đóng gói bộ cài đặt (Velopack) & Phát hành GitHub
+
+```powershell
+# Đóng gói bộ cài đặt cục bộ vào thư mục Releases/ (yêu cầu dotnet tool vpk 1.2.161)
+.\scripts\pack-velopack.ps1 -Version 2.0.0
+```
+
+Để phát hành tự động lên **GitHub Releases** qua `.github/workflows/release.yml`:
+
+```powershell
+git tag v2.0.0
+git push origin v2.0.0
+```

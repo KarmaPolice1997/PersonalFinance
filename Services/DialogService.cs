@@ -11,11 +11,16 @@ namespace AtomFinance.WinUI.Services;
 public class DialogService : IDialogService
 {
     private readonly IFinanceService _financeService;
+    private readonly DialogGate _dialogGate = new();
 
     public DialogService(IFinanceService financeService)
     {
         _financeService = financeService;
     }
+
+    // Every dialog in this class must be shown through here so two never open at once.
+    private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) =>
+        _dialogGate.RunAsync(() => dialog.ShowAsync().AsTask());
 
     private XamlRoot? CurrentXamlRoot => App.MainWindowInstance?.Content?.XamlRoot;
     private ElementTheme DialogTheme => App.ThemeService?.CurrentTheme ?? ElementTheme.Default;
@@ -35,7 +40,7 @@ public class DialogService : IDialogService
             Content = message,
             CloseButtonText = "Đóng"
         };
-        await dlg.ShowAsync();
+        await ShowDialogAsync(dlg);
     }
 
     public async Task<bool> ShowConfirmAsync(string title, string message, string confirmText = "Đồng ý", string cancelText = "Hủy")
@@ -52,7 +57,7 @@ public class DialogService : IDialogService
             CloseButtonText = cancelText,
             DefaultButton = ContentDialogButton.Primary
         };
-        var res = await dlg.ShowAsync();
+        var res = await ShowDialogAsync(dlg);
         return res == ContentDialogResult.Primary;
     }
 
@@ -337,7 +342,7 @@ public class DialogService : IDialogService
             }
         };
 
-        var result = await dialog.ShowAsync();
+        var result = await ShowDialogAsync(dialog);
         return result == ContentDialogResult.Primary ? savedResult : null;
     }
 
@@ -475,7 +480,7 @@ public class DialogService : IDialogService
             }
         };
 
-        var result = await dlg.ShowAsync();
+        var result = await ShowDialogAsync(dlg);
         return result == ContentDialogResult.Primary ? savedAccount : null;
     }
 
@@ -646,7 +651,7 @@ public class DialogService : IDialogService
             Content = rootStack
         };
 
-        await dlg.ShowAsync();
+        await ShowDialogAsync(dlg);
     }
 
     public async Task ShowMonthlyBudgetDialogAsync()
@@ -719,7 +724,7 @@ public class DialogService : IDialogService
             }
         };
 
-        var result = await dlg.ShowAsync();
+        var result = await ShowDialogAsync(dlg);
         if (result != ContentDialogResult.Primary || savedAmount <= 0m) return;
 
         await ShowMessageAsync("Đã lưu hạn mức", $"Hạn mức chi tiêu tháng mới là {Formatters.Currency(savedAmount)}.");
@@ -949,7 +954,7 @@ public class DialogService : IDialogService
             }
         };
 
-        var result = await dlg.ShowAsync();
+        var result = await ShowDialogAsync(dlg);
         if (result != ContentDialogResult.Primary || savedBill == null)
             return null;
 
@@ -1114,7 +1119,7 @@ public class DialogService : IDialogService
             }
         };
 
-        var result = await dlg.ShowAsync();
+        var result = await ShowDialogAsync(dlg);
         if (result != ContentDialogResult.Primary || updatedBill == null)
             return null;
 

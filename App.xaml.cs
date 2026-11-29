@@ -19,6 +19,7 @@ public partial class App : Application
 
     private Window? _window;
     private static SqliteDatabase? _sqliteDatabase;
+    private static int _resourcesShutDown;
     private int _isShowingUnhandledDialog;
 
     public static Window? MainWindowInstance => ((App)Current)._window;
@@ -27,6 +28,7 @@ public partial class App : Application
     public static IDialogService DialogService { get; private set; } = null!;
     public static ShellViewModel ShellViewModel { get; private set; } = null!;
     public static BillNotificationService? BillNotificationService { get; private set; }
+    public static UpdateService UpdateService { get; private set; } = null!;
 
     public App()
     {
@@ -44,6 +46,7 @@ public partial class App : Application
             ThemeService = new ThemeService(FinanceService);
             DialogService = new DialogService(FinanceService);
             ShellViewModel = new ShellViewModel(ThemeService, FinanceService);
+            UpdateService = new UpdateService();
         }
         catch (Exception ex)
         {
@@ -78,11 +81,7 @@ public partial class App : Application
         }
 
         _window = new MainWindow();
-        _window.Closed += (s, e) =>
-        {
-            BillNotificationService?.Unregister();
-            _sqliteDatabase?.Dispose();
-        };
+        _window.Closed += (s, e) => ShutdownResources();
         ThemeService.Initialize(_window);
         _window.Activate();
 
@@ -92,6 +91,57 @@ public partial class App : Application
         }
 
         BillNotificationService.CheckAndShowDueNotifications();
+        _ = CheckForUpdatesOnStartupAsync();
+    }
+
+    public static void ShutdownResources()
+    {
+        if (Interlocked.Exchange(ref _resourcesShutDown, 1) != 0)
+            return;
+
+        BillNotificationService?.Unregister();
+        _sqliteDatabase?.Dispose();
+    }
+
+    /// <summary>
+    /// Undoes <see cref="ShutdownResources"/> when an update restart fails and the app keeps running.
+    /// The database reopens by itself on its next query.
+    /// </summary>
+    public static void ResumeResources()
+    {
+        if (Interlocked.Exchange(ref _resourcesShutDown, 0) == 0)
+            return;
+
+        BillNotificationService?.Register();
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        if (!UpdateService.IsInstalled)
+            return;
+
+        try
+        {
+            var update = await UpdateService.CheckForUpdatesAsync();
+            if (update == null)
+                return;
+
+            var dispatcher = _window?.DispatcherQueue;
+            if (dispatcher == null)
+                return;
+
+            dispatcher.TryEnqueue(() =>
+            {
+                if (_window is MainWindow mainWindow)
+                {
+                    mainWindow.ShowUpdateAvailable(update);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("App.CheckForUpdatesOnStartupAsync", ex);
+        }
     }
 
     private void OnBillNotificationClicked(object? sender, EventArgs e)

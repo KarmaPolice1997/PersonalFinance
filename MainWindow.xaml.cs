@@ -1,8 +1,11 @@
 using System.Runtime.InteropServices;
+using AtomFinance.WinUI.Helpers;
+using AtomFinance.WinUI.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using AtomFinance.WinUI.ViewModels;
+using Microsoft.UI.Xaml.Controls;
+using Velopack;
 using Windows.Graphics;
 
 namespace AtomFinance.WinUI;
@@ -24,6 +27,7 @@ public sealed partial class MainWindow : Window
     private bool _xamlRootSubscribed;
     private DateTime _lastObservedDate = DateTime.Today;
     private readonly DispatcherQueueTimer _dateCheckTimer;
+    private UpdateInfo? _pendingUpdate;
 
     public ShellViewModel ViewModel => App.ShellViewModel;
 
@@ -34,7 +38,11 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
-        AppWindow.SetIcon("Assets/AppIcon.ico");
+        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+        }
 
         double initialScale = GetInitialScale();
         _lastScale = initialScale;
@@ -86,6 +94,42 @@ public sealed partial class MainWindow : Window
         if (hwnd != nint.Zero)
         {
             SetForegroundWindow(hwnd);
+        }
+    }
+
+    public void ShowUpdateAvailable(UpdateInfo update)
+    {
+        _pendingUpdate = update;
+        UpdateInfoBar.Title = $"Có bản cập nhật v{update.TargetFullRelease.Version}";
+        UpdateInfoBar.Message = "Phiên bản mới đã sẵn sàng từ GitHub Releases.";
+        UpdateInfoBar.Severity = InfoBarSeverity.Informational;
+        UpdateInstallBtn.IsEnabled = true;
+        UpdateInfoBar.IsOpen = true;
+    }
+
+    private async void OnUpdateInstallClicked(object sender, RoutedEventArgs e)
+    {
+        if (_pendingUpdate == null)
+            return;
+
+        UpdateInstallBtn.IsEnabled = false;
+        UpdateInfoBar.Severity = InfoBarSeverity.Informational;
+        UpdateInfoBar.Message = "Đang tải bản cập nhật...";
+
+        try
+        {
+            await App.UpdateService.DownloadAndApplyAsync(
+                _pendingUpdate,
+                progress => DispatcherQueue.TryEnqueue(() => UpdateInfoBar.Message = $"Đang tải bản cập nhật... {progress}%"),
+                App.ShutdownResources,
+                App.ResumeResources);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Log("MainWindow.OnUpdateInstallClicked", ex);
+            UpdateInfoBar.Severity = InfoBarSeverity.Error;
+            UpdateInfoBar.Message = $"Không thể tải bản cập nhật: {ex.Message}";
+            UpdateInstallBtn.IsEnabled = true;
         }
     }
 
