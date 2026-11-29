@@ -1,6 +1,5 @@
 ﻿using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
-using Microsoft.Windows.AppLifecycle;
 using PersonalFinance.Data;
 using PersonalFinance.Services;
 using AtomFinance.WinUI.Helpers;
@@ -27,7 +26,6 @@ public partial class App : Application
     public static ThemeService ThemeService { get; private set; } = null!;
     public static IDialogService DialogService { get; private set; } = null!;
     public static ShellViewModel ShellViewModel { get; private set; } = null!;
-    public static BillNotificationService? BillNotificationService { get; private set; }
     public static UpdateService UpdateService { get; private set; } = null!;
 
     public App()
@@ -45,7 +43,7 @@ public partial class App : Application
             FinanceService = new FinanceService(_sqliteDatabase);
             ThemeService = new ThemeService(FinanceService);
             DialogService = new DialogService(FinanceService);
-            ShellViewModel = new ShellViewModel(ThemeService, FinanceService);
+            ShellViewModel = new ShellViewModel(ThemeService);
             UpdateService = new UpdateService();
         }
         catch (Exception ex)
@@ -65,32 +63,11 @@ public partial class App : Application
             return;
         }
 
-        BillNotificationService = new BillNotificationService(FinanceService);
-        BillNotificationService.NotificationClicked += OnBillNotificationClicked;
-        BillNotificationService.Register();
-
-        bool launchedFromNotification = false;
-        try
-        {
-            var activatedArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
-            launchedFromNotification = activatedArgs.Kind == ExtendedActivationKind.AppNotification;
-        }
-        catch (Exception ex)
-        {
-            ErrorLog.Log("App.GetActivatedEventArgs", ex);
-        }
-
         _window = new MainWindow();
         _window.Closed += (s, e) => ShutdownResources();
         ThemeService.Initialize(_window);
         _window.Activate();
 
-        if (launchedFromNotification)
-        {
-            ShellViewModel.NavigateTo("Bills");
-        }
-
-        BillNotificationService.CheckAndShowDueNotifications();
         _ = CheckForUpdatesOnStartupAsync();
     }
 
@@ -99,20 +76,16 @@ public partial class App : Application
         if (Interlocked.Exchange(ref _resourcesShutDown, 1) != 0)
             return;
 
-        BillNotificationService?.Unregister();
         _sqliteDatabase?.Dispose();
     }
 
     /// <summary>
-    /// Undoes <see cref="ShutdownResources"/> when an update restart fails and the app keeps running.
-    /// The database reopens by itself on its next query.
+    /// Undoes <see cref="ShutdownResources"/> when an update restart fails and the app keeps running,
+    /// so closing the window still shuts down cleanly. The database reopens by itself on its next query.
     /// </summary>
     public static void ResumeResources()
     {
-        if (Interlocked.Exchange(ref _resourcesShutDown, 0) == 0)
-            return;
-
-        BillNotificationService?.Register();
+        Interlocked.Exchange(ref _resourcesShutDown, 0);
     }
 
     private async Task CheckForUpdatesOnStartupAsync()
@@ -142,22 +115,6 @@ public partial class App : Application
         {
             ErrorLog.Log("App.CheckForUpdatesOnStartupAsync", ex);
         }
-    }
-
-    private void OnBillNotificationClicked(object? sender, EventArgs e)
-    {
-        var dispatcher = _window?.DispatcherQueue;
-        if (dispatcher == null)
-            return;
-
-        dispatcher.TryEnqueue(() =>
-        {
-            ShellViewModel.NavigateTo("Bills");
-            if (_window is MainWindow mainWindow)
-            {
-                mainWindow.BringToFront();
-            }
-        });
     }
 
     private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

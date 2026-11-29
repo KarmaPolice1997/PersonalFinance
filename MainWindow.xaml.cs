@@ -20,9 +20,6 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
 
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(nint hWnd);
-
     private double _lastScale;
     private bool _xamlRootSubscribed;
     private DateTime _lastObservedDate = DateTime.Today;
@@ -65,7 +62,6 @@ public sealed partial class MainWindow : Window
         NavDashboardBtn.Click += (s, e) => ViewModel.NavigateTo("Dashboard");
         NavTransactionsBtn.Click += (s, e) => ViewModel.NavigateTo("Transactions");
         NavAccountsBtn.Click += (s, e) => ViewModel.NavigateTo("Accounts");
-        NavBillsBtn.Click += (s, e) => ViewModel.NavigateTo("Bills");
         NavSettingsBtn.Click += (s, e) => ViewModel.NavigateTo("Settings");
         LogoBtn.Click += (s, e) => ViewModel.NavigateTo("Dashboard");
         ThemeToggleBtn.Click += (s, e) => ViewModel.ToggleTheme();
@@ -80,21 +76,6 @@ public sealed partial class MainWindow : Window
         // Initialize frame in ShellViewModel and navigate to Dashboard
         ViewModel.SetFrame(RootFrame);
         UpdateNavIndicators("Dashboard");
-    }
-
-    public void BringToFront()
-    {
-        if (AppWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
-        {
-            presenter.Restore();
-        }
-
-        Activate();
-        nint hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        if (hwnd != nint.Zero)
-        {
-            SetForegroundWindow(hwnd);
-        }
     }
 
     public void ShowUpdateAvailable(UpdateInfo update)
@@ -135,12 +116,12 @@ public sealed partial class MainWindow : Window
 
     private void OnDateCheckTimerTick(DispatcherQueueTimer sender, object args)
     {
+        // Refresh every page when the calendar day rolls over while the app is open
         DateTime today = DateTime.Today;
         if (today != _lastObservedDate)
         {
             _lastObservedDate = today;
             App.FinanceService.NotifyDataChanged();
-            App.BillNotificationService?.CheckAndShowDueNotifications(today);
         }
     }
 
@@ -210,7 +191,6 @@ public sealed partial class MainWindow : Window
         IndicatorDashboard.Visibility = activePage == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorTransactions.Visibility = activePage == "Transactions" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorAccounts.Visibility = activePage == "Accounts" ? Visibility.Visible : Visibility.Collapsed;
-        IndicatorBills.Visibility = activePage == "Bills" ? Visibility.Visible : Visibility.Collapsed;
         IndicatorSettings.Visibility = activePage == "Settings" ? Visibility.Visible : Visibility.Collapsed;
     }
 }

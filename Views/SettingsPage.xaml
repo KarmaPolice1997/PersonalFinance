@@ -111,30 +111,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Bill Reminders Card -->
-                <Border Background="{ThemeResource SurfaceCardBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16" Padding="24">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="Nhắc hạn thanh toán"
-                                   FontSize="16" FontWeight="Bold"
-                                   Foreground="{ThemeResource TextPrimaryBrush}"
-                                   TextWrapping="Wrap"/>
-
-                        <ToggleSwitch Header="Thông báo Windows"
-                                      IsOn="{x:Bind ViewModel.WindowsBillNotificationsEnabled, Mode=TwoWay}"
-                                      OnContent="Bật"
-                                      OffContent="Tắt"/>
-
-                        <TextBlock Text="Thông báo Windows hiện đang bị tắt trong cài đặt hệ thống hoặc không khả dụng. Nhắc nhở trong ứng dụng vẫn hoạt động bình thường."
-                                   Visibility="{x:Bind ViewModel.WindowsNotificationsDisabledNoteVisibility, Mode=OneWay}"
-                                   FontSize="12"
-                                   Foreground="{ThemeResource TextSecondaryBrush}"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-
                 <!-- About Card -->
                 <Border Background="{ThemeResource SurfaceCardBrush}"
                         BorderBrush="{ThemeResource BorderBrush}"

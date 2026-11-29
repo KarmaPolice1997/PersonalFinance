@@ -13,7 +13,6 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IFinanceService _financeService;
     private readonly IDialogService _dialogService;
     private readonly ThemeService _themeService;
-    private readonly BillNotificationService? _billNotificationService;
     private readonly UpdateService? _updateService;
     private readonly DispatcherQueue? _dispatcherQueue;
 
@@ -22,12 +21,6 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial int SelectedThemeIndex { get; set; } = 0;
-
-    [ObservableProperty]
-    public partial bool WindowsBillNotificationsEnabled { get; set; } = true;
-
-    [ObservableProperty]
-    public partial Visibility WindowsNotificationsDisabledNoteVisibility { get; set; } = Visibility.Collapsed;
 
     [ObservableProperty]
     public partial string AppVersionText { get; set; } = "Atom Finance v2.0.0 (MVVM & WinUI 3 Native)";
@@ -45,30 +38,16 @@ public partial class SettingsViewModel : ObservableObject
         IFinanceService financeService,
         IDialogService dialogService,
         ThemeService themeService,
-        BillNotificationService? billNotificationService = null,
         UpdateService? updateService = null)
     {
         _financeService = financeService;
         _dialogService = dialogService;
         _themeService = themeService;
-        _billNotificationService = billNotificationService;
         _updateService = updateService;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
         DatabasePath = _financeService.DatabasePath;
         AppVersionText = $"Atom Finance v{_updateService?.CurrentVersionText ?? "2.0.0"} (MVVM & WinUI 3 Native)";
-
-        if (_billNotificationService != null)
-        {
-            WindowsBillNotificationsEnabled = _billNotificationService.IsEnabled;
-            WindowsNotificationsDisabledNoteVisibility = (!_billNotificationService.IsRegistered || _billNotificationService.IsDisabledByWindows)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-        }
-        else
-        {
-            WindowsNotificationsDisabledNoteVisibility = Visibility.Visible;
-        }
 
         SelectedThemeIndex = _themeService.CurrentTheme switch
         {
@@ -100,14 +79,6 @@ public partial class SettingsViewModel : ObservableObject
         if (_themeService.CurrentTheme != theme)
         {
             _themeService.SetTheme(theme);
-        }
-    }
-
-    partial void OnWindowsBillNotificationsEnabledChanged(bool value)
-    {
-        if (_billNotificationService != null && _billNotificationService.IsEnabled != value)
-        {
-            _billNotificationService.IsEnabled = value;
         }
     }
 

@@ -41,11 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Tests\**;publish\**;Releases\**" />
-    <EmbeddedResource Remove="Tests\**;publish\**;Releases\**" />
-    <None Remove="Tests\**;publish\**;Releases\**" />
-    <Content Remove="Tests\**;publish\**;Releases\**" />
-    <Page Remove="Tests\**;publish\**;Releases\**" />
+    <Compile Remove="Tests\**;publish\**;Releases\**;_backup\**" />
+    <EmbeddedResource Remove="Tests\**;publish\**;Releases\**;_backup\**" />
+    <None Remove="Tests\**;publish\**;Releases\**;_backup\**" />
+    <Content Remove="Tests\**;publish\**;Releases\**;_backup\**" />
+    <Page Remove="Tests\**;publish\**;Releases\**;_backup\**" />
   </ItemGroup>
 
   <!--

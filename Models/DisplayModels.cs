@@ -1,7 +1,5 @@
-using AtomFinance.WinUI.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Text;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using PersonalFinance.Models;
 using Windows.UI.Text;
@@ -74,47 +72,3 @@ public record NotificationItem(
     Brush AccentBrush,
     Brush BadgeBgBrush
 );
-
-public record BillItem(
-    string Id,
-    string Name,
-    string DueLine,
-    string AmountText,
-    string StatusText,
-    Brush StatusBgBrush,
-    Brush StatusBorderBrush,
-    double RowOpacity,
-    Visibility PayButtonVisibility,
-    BillStatus Status,
-    Bill RawBill
-)
-{
-    public static BillItem FromBill(Bill bill, DateTime today)
-    {
-        BillStatus status = BillSchedule.GetStatus(bill, today);
-        string statusText = BillSchedule.DescribeDue(bill, today);
-        string amountText = bill.Amount > 0m ? Formatters.Currency(bill.Amount) : "Số tiền thay đổi";
-        string dueLine = $"Hạn trả {BillSchedule.FormatDate(bill.DueDate)} · {BillSchedule.DescribeRecurrence(bill.Recurrence)}";
-
-        var (bgBrush, borderBrush) = status switch
-        {
-            BillStatus.Overdue or BillStatus.DueToday => (Formatters.RedBgBrush, Formatters.RedBrush),
-            BillStatus.DueSoon => (Formatters.YellowBgBrush, Formatters.YellowBrush),
-            BillStatus.Paid => (Formatters.MintBgBrush, Formatters.MintBrush),
-            _ => (Formatters.PurpleBgBrush, Formatters.PurpleBrush)
-        };
-
-        return new BillItem(
-            bill.Id,
-            bill.Name,
-            dueLine,
-            amountText,
-            statusText,
-            bgBrush,
-            borderBrush,
-            status == BillStatus.Paid ? 0.6 : 1.0,
-            status == BillStatus.Paid ? Visibility.Collapsed : Visibility.Visible,
-            status,
-            bill);
-    }
-}

@@ -18,7 +18,6 @@ public sealed partial class SettingsPage : Page
             App.FinanceService,
             App.DialogService,
             App.ThemeService,
-            App.BillNotificationService,
             App.UpdateService);
     }
 

@@ -282,14 +282,6 @@ public sealed partial class DashboardPage : Page
         }
     }
 
-    private async void OnPayBillClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string id)
-        {
-            await ViewModel.PayBillAsync(id);
-        }
-    }
-
     private void UpdateGaugeArcs()
     {
         const double centerX = 105.0;

@@ -94,19 +94,11 @@ public partial class DashboardViewModel : ViewModelBase
     [ObservableProperty]
     public partial string NotificationCountText { get; set; } = "0 thông báo";
 
-    [ObservableProperty]
-    public partial Visibility DueBillsCardVisibility { get; set; } = Visibility.Collapsed;
-
-    [ObservableProperty]
-    public partial string DueBillsSummaryText { get; set; } = string.Empty;
-
     public ObservableCollection<TransactionItem> RecentTransactions { get; } = new();
 
     public ObservableCollection<DailyActivityItem> WeeklyActivities { get; } = new();
 
     public ObservableCollection<NotificationItem> Notifications { get; } = new();
-
-    public ObservableCollection<BillItem> DueBillReminders { get; } = new();
 
     public DashboardViewModel(IFinanceService financeService, IDialogService dialogService, ShellViewModel shellViewModel)
         : base(financeService)
@@ -212,21 +204,8 @@ public partial class DashboardViewModel : ViewModelBase
         // 6. Weekly Activity data & spline curve
         decimal weekTotal = ComputeWeeklyActivity();
 
-        // 7. Due bill reminders
-        var billSummary = BillReminderPolicy.Evaluate(FinanceService.GetBills(), now);
-        DueBillReminders.Clear();
-        foreach (var bill in billSummary.DueBills.Take(3))
-        {
-            DueBillReminders.Add(BillItem.FromBill(bill, now));
-        }
-
-        DueBillsCardVisibility = billSummary.TotalDueCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        DueBillsSummaryText = billSummary.TotalDueCount > 3
-            ? $"Còn {billSummary.TotalDueCount - 3} khoản khác"
-            : $"{billSummary.TotalDueCount} khoản cần chú ý";
-
-        // 8. Real Notifications
-        BuildNotifications(monthlyExpense, monthlyTarget, ratio, weekTotal, billSummary, now);
+        // 7. Real Notifications
+        BuildNotifications(monthlyExpense, monthlyTarget, ratio, weekTotal);
     }
 
     private void RefreshRecentTransactions()
@@ -418,31 +397,9 @@ public partial class DashboardViewModel : ViewModelBase
         };
     }
 
-    private void BuildNotifications(
-        decimal monthlyExpense,
-        decimal monthlyTarget,
-        double ratio,
-        decimal weekTotal,
-        BillReminderSummary billSummary,
-        DateTime today)
+    private void BuildNotifications(decimal monthlyExpense, decimal monthlyTarget, double ratio, decimal weekTotal)
     {
         Notifications.Clear();
-
-        // 0. Due bill reminders appear first
-        foreach (var bill in billSummary.DueBills)
-        {
-            BillStatus status = BillSchedule.GetStatus(bill, today);
-            bool isUrgent = status is BillStatus.Overdue or BillStatus.DueToday;
-            string amountPart = bill.Amount > 0m ? Formatters.Currency(bill.Amount) : "Số tiền thay đổi";
-            Notifications.Add(new NotificationItem(
-                bill.Name,
-                $"{amountPart} · hạn trả {BillSchedule.FormatDate(bill.DueDate)}",
-                BillSchedule.DescribeDue(bill, today),
-                "\uE787",
-                isUrgent ? Formatters.RedBrush : Formatters.YellowBrush,
-                isUrgent ? Formatters.RedBgBrush : Formatters.YellowBgBrush
-            ));
-        }
 
         // 1. Budget alert
         decimal remaining = monthlyTarget - monthlyExpense;
@@ -552,28 +509,5 @@ public partial class DashboardViewModel : ViewModelBase
     public void GoToAccounts()
     {
         _shellViewModel.NavigateTo("Accounts");
-    }
-
-    [RelayCommand]
-    public void GoToBills()
-    {
-        _shellViewModel.NavigateTo("Bills");
-    }
-
-    [RelayCommand]
-    public async Task PayBillAsync(string id)
-    {
-        try
-        {
-            var item = DueBillReminders.FirstOrDefault(b => b.Id == id);
-            if (item == null) return;
-
-            await _dialogService.ShowPayBillDialogAsync(item.RawBill);
-        }
-        catch (Exception ex)
-        {
-            ErrorLog.Log("DashboardViewModel.PayBillAsync", ex);
-            await _dialogService.ShowMessageAsync("Lỗi thanh toán khoản cần trả", ex.Message);
-        }
     }
 }
