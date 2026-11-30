@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Dispatching;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
 using AtomFinance.WinUI.Services;
@@ -11,7 +12,9 @@ public partial class TransactionsViewModel : ViewModelBase
 {
     private readonly IDialogService _dialogService;
     private readonly ShellViewModel _shellViewModel;
+    private readonly DispatcherQueueTimer? _searchDebounceTimer;
     private bool _isRefreshingFilters;
+    private bool _suppressSearchDebounce;
 
     [ObservableProperty]
     public partial TransactionType? CurrentTypeFilter { get; set; }
@@ -49,6 +52,7 @@ public partial class TransactionsViewModel : ViewModelBase
     {
         _dialogService = dialogService;
         _shellViewModel = shellViewModel;
+        _searchDebounceTimer = CreateDebounceTimer(RefreshTransactions);
 
         _shellViewModel.TransactionsSearchRequested += (_, query) =>
         {
@@ -70,25 +74,34 @@ public partial class TransactionsViewModel : ViewModelBase
 
     private void ApplySearchQuery(string query)
     {
+        _searchDebounceTimer?.Stop();
         if (SearchText != query)
         {
-            SearchText = query;
+            _suppressSearchDebounce = true;
+            try
+            {
+                SearchText = query;
+            }
+            finally
+            {
+                _suppressSearchDebounce = false;
+            }
         }
-        else
-        {
-            RefreshTransactions();
-        }
+
+        RefreshTransactions();
     }
 
     protected override void OnDataRefreshed()
     {
+        _searchDebounceTimer?.Stop();
         LoadFilterOptions();
         RefreshTransactions();
     }
 
     partial void OnSearchTextChanged(string value)
     {
-        RefreshTransactions();
+        if (!_suppressSearchDebounce)
+            TriggerDebounced(_searchDebounceTimer, RefreshTransactions);
     }
 
     partial void OnSelectedAccountFilterIndexChanged(int value)

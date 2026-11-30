@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
@@ -21,6 +22,10 @@ public partial class DashboardViewModel : ViewModelBase
 
     private readonly IDialogService _dialogService;
     private readonly ShellViewModel _shellViewModel;
+    private readonly DispatcherQueueTimer? _searchDebounceTimer;
+    private Dictionary<string, Account> _cachedAccounts = new();
+    private Dictionary<string, string> _cachedCategories = new();
+    private List<Transaction> _cachedTransactions = [];
     private string _defaultChartTooltipText = "0đ";
     private double _currentPlotHeight = 116;
     private string _readNotificationsFingerprint = string.Empty;
@@ -56,21 +61,38 @@ public partial class DashboardViewModel : ViewModelBase
     {
         _dialogService = dialogService;
         _shellViewModel = shellViewModel;
+        _searchDebounceTimer = CreateDebounceTimer(RefreshRecentTransactions);
         LoadLayoutSettings();
         RefreshData();
     }
 
     protected override void OnDataRefreshed() => RefreshData();
 
-    partial void OnSearchTextChanged(string value) => RefreshRecentTransactions();
+    partial void OnSearchTextChanged(string value) =>
+        TriggerDebounced(_searchDebounceTimer, RefreshRecentTransactions);
 
     public void RefreshData()
     {
+        _searchDebounceTimer?.Stop();
+
         DateTime now = DateTime.Now;
         var startOfMonth = new DateTime(now.Year, now.Month, 1);
         var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
 
-        var summary = FinanceService.GetSummary(startOfMonth, endOfMonth);
+        var allAccounts = FinanceService.GetAllAccounts();
+        _cachedAccounts = allAccounts.ToDictionary(a => a.Id);
+        _cachedCategories = FinanceService.GetAllCategories().ToDictionary(c => c.Id, c => c.Name);
+        _cachedTransactions = FinanceService.GetTransactions();
+
+        var monthTransactions = _cachedTransactions
+            .Where(t => t.TransactionDate.Date >= startOfMonth.Date && t.TransactionDate.Date <= endOfMonth.Date);
+        var summary = new FinancialSummary
+        {
+            TotalAssets = allAccounts.Sum(a => a.CurrentBalance),
+            TotalIncome = monthTransactions.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
+            TotalExpense = monthTransactions.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount)
+        };
+
         decimal monthlyTarget = FinanceService.GetMonthlyBudget();
         var display = DashboardSummaryBuilder.Build(summary, monthlyTarget);
 
@@ -95,8 +117,8 @@ public partial class DashboardViewModel : ViewModelBase
             monthlyTarget,
             display.Ratio,
             weekTotal,
-            FinanceService.GetAllAccounts(),
-            FinanceService.GetTransactions().FirstOrDefault());
+            allAccounts,
+            _cachedTransactions.FirstOrDefault());
 
         foreach (var item in notifications)
         {
@@ -111,14 +133,17 @@ public partial class DashboardViewModel : ViewModelBase
     private void RefreshRecentTransactions()
     {
         RecentTransactions.Clear();
-        var allCategories = FinanceService.GetAllCategories().ToDictionary(c => c.Id, c => c.Name);
 
         string? keyword = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim();
-        var latestTransactions = FinanceService.GetTransactions(keyword: keyword).Take(6).ToList();
-
-        foreach (var t in latestTransactions)
+        IEnumerable<Transaction> query = _cachedTransactions;
+        if (keyword != null)
         {
-            string catName = (t.CategoryId != null && allCategories.TryGetValue(t.CategoryId, out var name))
+            query = query.Where(t => MatchesKeyword(t, keyword));
+        }
+
+        foreach (var t in query.Take(6))
+        {
+            string catName = (t.CategoryId != null && _cachedCategories.TryGetValue(t.CategoryId, out var name))
                 ? name
                 : (t.Type == TransactionType.Transfer ? "Chuyển tiền" : "Khác");
 
@@ -131,11 +156,26 @@ public partial class DashboardViewModel : ViewModelBase
         }
     }
 
+    private bool MatchesKeyword(Transaction t, string kw)
+    {
+        if (t.Note.Contains(kw, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (t.CategoryId != null && _cachedCategories.TryGetValue(t.CategoryId, out var catName) &&
+            catName.Contains(kw, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return t.SourceAccountId != null &&
+               _cachedAccounts.TryGetValue(t.SourceAccountId, out var acc) &&
+               acc.Name.Contains(kw, StringComparison.OrdinalIgnoreCase);
+    }
+
     private decimal ComputeWeeklyActivity()
     {
         WeeklyActivities.Clear();
         DateTime today = DateTime.Today;
-        var weekTx = FinanceService.GetTransactions(fromDate: today.AddDays(-6), toDate: today);
+        DateTime fromDate = today.AddDays(-6);
+        var weekTx = _cachedTransactions.Where(t => t.TransactionDate.Date >= fromDate && t.TransactionDate.Date <= today);
         var result = WeeklyActivityBuilder.Build(weekTx, today, _currentPlotHeight);
 
         foreach (var day in result.Days)

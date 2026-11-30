@@ -27,6 +27,18 @@ public sealed partial class DashboardPage : Page
         DashboardScroll.SizeChanged += (_, _) => ApplyLayout();
     }
 
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        ViewModel.SetActive(true);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        ViewModel.SetActive(false);
+    }
+
     private void ApplyLayout()
     {
         double pageW = DashboardScroll.ActualWidth;

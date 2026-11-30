@@ -15,4 +15,16 @@ public sealed partial class TransactionsPage : Page
 
         ViewModel = App.Services.CreateTransactionsViewModel();
     }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        ViewModel.SetActive(true);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        ViewModel.SetActive(false);
+    }
 }
