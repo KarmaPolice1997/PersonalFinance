@@ -37,5 +37,6 @@
 
   <ItemGroup>
     <Content Include="$(MSBuildThisFileDirectory)..\Themes\Colors.xaml" Link="Themes\Colors.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(MSBuildThisFileDirectory)..\scripts\seed-demo.sql" Link="scripts\seed-demo.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

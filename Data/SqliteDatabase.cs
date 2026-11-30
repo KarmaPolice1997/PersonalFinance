@@ -59,7 +59,7 @@ public class SqliteDatabase : IDisposable
 
         Open();
         InitializeSchema();
-        SeedIfEmpty();
+        SeedDefaultCategoriesIfNew();
     }
 
     private void Open()
@@ -227,7 +227,7 @@ public class SqliteDatabase : IDisposable
         Execute(ddl);
     }
 
-    private void SeedIfEmpty()
+    private void SeedDefaultCategoriesIfNew()
     {
         if (ExecuteScalarInt("PRAGMA user_version;") >= 1) return;
 
@@ -243,17 +243,9 @@ public class SqliteDatabase : IDisposable
             return;
         }
 
+        // Fresh installs start with zero accounts and zero transactions; only starter categories are seeded.
         RunInTransaction(tx =>
         {
-            Account[] accounts =
-            [
-                new() { Id = "acc_cash", Name = "Ví tiền mặt", Type = AccountType.Cash, InitialBalance = 3000000, CurrentBalance = 3000000, Description = "Tiêu dùng hằng ngày" },
-                new() { Id = "acc_bank", Name = "Ngân hàng Vietcombank", Type = AccountType.Bank, InitialBalance = 25000000, CurrentBalance = 25000000, Description = "Nhận lương & Thanh toán" },
-                new() { Id = "acc_momo", Name = "Ví MoMo", Type = AccountType.EWallet, InitialBalance = 1500000, CurrentBalance = 1500000, Description = "Thanh toán hoá đơn" },
-                new() { Id = "acc_save", Name = "Sổ tiết kiệm", Type = AccountType.Savings, InitialBalance = 50000000, CurrentBalance = 50000000, Description = "Quỹ dự phòng dài hạn" }
-            ];
-            foreach (var a in accounts) InsertAccountCore(a, tx);
-
             Category[] categories =
             [
                 new() { Id = "cat_food", Name = "Ăn uống & Cà phê", Type = TransactionType.Expense, Description = "Bữa ăn, tiệc tùng, cà phê" },
@@ -267,18 +259,6 @@ public class SqliteDatabase : IDisposable
             ];
             foreach (var c in categories) InsertCategoryCore(c, tx);
 
-            DateTime today = DateTime.Today;
-            Transaction[] transactions =
-            [
-                new() { Id = "tx_1", TransactionDate = today.AddDays(-5), Amount = 20000000, Type = TransactionType.Income, CategoryId = "cat_salary", SourceAccountId = "acc_bank", Note = "Lương công ty" },
-                new() { Id = "tx_2", TransactionDate = today.AddDays(-4), Amount = 4500000, Type = TransactionType.Expense, CategoryId = "cat_rent", SourceAccountId = "acc_bank", Note = "Tiền nhà tháng" },
-                new() { Id = "tx_3", TransactionDate = today.AddDays(-3), Amount = 1000000, Type = TransactionType.Transfer, SourceAccountId = "acc_bank", DestinationAccountId = "acc_cash", Note = "Rút tiền mặt chi tiêu" },
-                new() { Id = "tx_4", TransactionDate = today.AddDays(-2), Amount = 250000, Type = TransactionType.Expense, CategoryId = "cat_food", SourceAccountId = "acc_cash", Note = "Ăn trưa bạn bè" },
-                new() { Id = "tx_5", TransactionDate = today.AddDays(-1), Amount = 80000, Type = TransactionType.Expense, CategoryId = "cat_trans", SourceAccountId = "acc_cash", Note = "Đổ xăng xe máy" }
-            ];
-            foreach (var t in transactions) InsertTransactionCore(t, tx);
-
-            RecalculateBalancesInternal(tx);
             Execute("PRAGMA user_version = 1;", tx);
         });
     }

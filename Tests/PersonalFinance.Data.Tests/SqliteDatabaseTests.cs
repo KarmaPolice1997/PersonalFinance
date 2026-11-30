@@ -9,19 +9,45 @@ namespace PersonalFinance.Data.Tests;
 public class SqliteDatabaseTests
 {
     [Fact]
-    public void NewDatabase_SeedsDefaultAccountsCategoriesAndTransactions()
+    public void NewDatabase_StartsCleanWithStarterCategoriesOnly()
     {
         using var testDb = new TestDatabase();
 
-        Assert.Equal(4, testDb.Db.GetAccounts().Count);
+        Assert.Empty(testDb.Db.GetAccounts());
+        Assert.Equal(8, testDb.Db.GetCategories().Count);
+        Assert.Empty(testDb.Db.GetTransactions());
+        Assert.Equal(1, testDb.Db.ExecuteScalarInt("PRAGMA user_version;"));
+    }
+
+    [Fact]
+    public void SeedDemoSqlScript_PopulatesAccountsCategoriesTransactionsAndExactBalances()
+    {
+        using var testDb = new TestDatabase();
+        string seedSqlPath = Path.Combine(AppContext.BaseDirectory, "scripts", "seed-demo.sql");
+        Assert.True(File.Exists(seedSqlPath), $"Expected seed SQL script at {seedSqlPath}");
+
+        testDb.Db.ExecuteNonQuery(File.ReadAllText(seedSqlPath));
+
+        var accounts = testDb.Db.GetAccounts().ToDictionary(a => a.Id);
+        Assert.Equal(4, accounts.Count);
         Assert.Equal(8, testDb.Db.GetCategories().Count);
         Assert.Equal(5, testDb.Db.GetTransactions().Count);
+
+        Assert.Equal(3_670_000m, accounts["acc_cash"].CurrentBalance);
+        Assert.Equal(39_500_000m, accounts["acc_bank"].CurrentBalance);
+        Assert.Equal(1_500_000m, accounts["acc_momo"].CurrentBalance);
+        Assert.Equal(50_000_000m, accounts["acc_save"].CurrentBalance);
+
+        testDb.Db.RecalculateBalances();
+        var recalculated = testDb.Db.GetAccounts().ToDictionary(a => a.Id);
+        Assert.Equal(3_670_000m, recalculated["acc_cash"].CurrentBalance);
+        Assert.Equal(39_500_000m, recalculated["acc_bank"].CurrentBalance);
     }
 
     [Fact]
     public void InsertAndReadTransactions_ThousandWithGcCollect_RoundTripsEveryField()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
         var baseDate = new DateTime(2025, 6, 1, 8, 15, 30);
         var inserted = new List<Transaction>(1000);
 
@@ -118,7 +144,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void ReopenDatabase_AfterDeletingAllTransactionsAndAccounts_DoesNotCrashOrReseed()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
 
         foreach (var tx in testDb.Db.GetTransactions())
         {
@@ -141,7 +167,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void ExistingDatabase_WithUserVersionZero_IsNotReseededAndVersionBecomesOne()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
         testDb.Db.ExecuteNonQuery("PRAGMA user_version = 0;");
         int expectedAccounts = testDb.Db.GetAccounts().Count;
         int expectedCategories = testDb.Db.GetCategories().Count;
@@ -171,7 +197,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void Dates_WrittenUnderThaiBuddhistCulture_ReadBackIdenticallyUnderEnUs()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
         var originalCulture = CultureInfo.CurrentCulture;
         var originalUiCulture = CultureInfo.CurrentUICulture;
 
@@ -212,7 +238,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void Dates_StandardFormatAndCreatedAtKindAndCorruptFallback_WorkAsExpected()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
 
         var utcCreated = new DateTime(2025, 4, 1, 9, 0, 0, DateTimeKind.Utc);
         var localCreated = new DateTime(2025, 4, 2, 10, 0, 0, DateTimeKind.Local);
@@ -322,7 +348,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void RestoreDatabase_WithMissingAppTable_ThrowsAndPreservesOriginalData()
     {
-        using var primary = new TestDatabase();
+        using var primary = new TestDatabase(seedDemoData: true);
         using var incomplete = new TestDatabase();
         incomplete.Db.ExecuteNonQuery("DROP TABLE settings;");
 
@@ -343,7 +369,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void RestoreDatabase_WithMismatchedTableSchema_ThrowsAndPreservesOriginalData()
     {
-        using var primary = new TestDatabase();
+        using var primary = new TestDatabase(seedDemoData: true);
         using var mismatched = new TestDatabase();
         mismatched.Db.ExecuteNonQuery("DROP TABLE accounts; CREATE TABLE accounts (id TEXT PRIMARY KEY, wrong_col TEXT);");
 
@@ -364,7 +390,7 @@ public class SqliteDatabaseTests
     [Fact]
     public void RecalculateBalances_WithTransferTransactions_DebitsSourceAndCreditsDestination()
     {
-        using var testDb = new TestDatabase();
+        using var testDb = new TestDatabase(seedDemoData: true);
 
         decimal beforeCash = testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance;
         decimal beforeBank = testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance;

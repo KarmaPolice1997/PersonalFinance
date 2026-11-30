@@ -13,11 +13,24 @@ public sealed class TestDatabase : IDisposable
     public SqliteDatabase Db { get; }
     public FinanceService Service { get; }
 
-    public TestDatabase()
+    public TestDatabase(bool seedDemoData = false)
     {
         DatabasePath = Path.Combine(Path.GetTempPath(), $"atomfinance_test_{Guid.NewGuid():N}.db");
         Db = new SqliteDatabase(DatabasePath);
         Service = new FinanceService(Db);
+
+        if (seedDemoData)
+        {
+            SeedDemoData();
+        }
+    }
+
+    public void SeedDemoData()
+    {
+        string seedSqlPath = Path.Combine(AppContext.BaseDirectory, "scripts", "seed-demo.sql");
+        string sql = File.ReadAllText(seedSqlPath);
+        Db.ExecuteNonQuery(sql);
+        Db.RecalculateBalances();
     }
 
     public void Dispose()
