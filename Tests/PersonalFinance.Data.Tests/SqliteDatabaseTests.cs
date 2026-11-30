@@ -425,4 +425,46 @@ public class SqliteDatabaseTests
             if (File.Exists(validBackup)) File.Delete(validBackup);
         }
     }
+
+    [Fact]
+    public void RestoreDatabaseCore_WithStaleBeforeRestoreBackup_NeverRollsBackToStaleData()
+    {
+        using var primary = new TestDatabase();
+        using var stale = new TestDatabase();
+        using var replacement = new TestDatabase();
+
+        stale.Db.InsertAccount(new Account
+        {
+            Id = "acc_stale_old",
+            Name = "Ví cũ không được phép khôi phục nhầm",
+            InitialBalance = 111_000m,
+            CurrentBalance = 111_000m
+        });
+        stale.Db.BackupDatabase(primary.DatabasePath + ".before-restore.bak");
+
+        primary.Db.InsertAccount(new Account
+        {
+            Id = "acc_live_current",
+            Name = "Ví hiện tại cần giữ",
+            InitialBalance = 999_000m,
+            CurrentBalance = 999_000m
+        });
+
+        string validBackup = Path.Combine(Path.GetTempPath(), $"atomfinance_stale_guard_{Guid.NewGuid():N}.db");
+        try
+        {
+            replacement.Db.BackupDatabase(validBackup);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                primary.Db.RestoreDatabaseCore(validBackup, () => throw new IOException("Simulated swap failure")));
+
+            var accounts = primary.Db.GetAccounts();
+            Assert.Contains(accounts, a => a.Id == "acc_live_current");
+            Assert.DoesNotContain(accounts, a => a.Id == "acc_stale_old");
+        }
+        finally
+        {
+            if (File.Exists(validBackup)) File.Delete(validBackup);
+        }
+    }
 }

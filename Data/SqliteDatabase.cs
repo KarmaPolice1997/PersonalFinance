@@ -583,6 +583,12 @@ public class SqliteDatabase : IDisposable
             File.Copy(sourceBackupPath, tempPath, overwrite: true);
             ValidateDatabaseFile(tempPath);
 
+            // Never allow a stale .before-restore.bak from a prior restore to overwrite live data on failure.
+            if (File.Exists(backupPath))
+            {
+                File.Delete(backupPath);
+            }
+
             Close();
             DeleteSidecarFiles(_dbPath);
 
@@ -599,7 +605,6 @@ public class SqliteDatabase : IDisposable
 
                 Open();
                 InitializeSchema();
-                SeedIfEmpty();
                 RecalculateBalances();
             }
             catch (Exception ex)
@@ -607,14 +612,11 @@ public class SqliteDatabase : IDisposable
                 Close();
                 DeleteSidecarFiles(_dbPath);
 
-                if (liveMovedToBackup || File.Exists(backupPath))
+                if (liveMovedToBackup)
                 {
                     try
                     {
-                        if (File.Exists(backupPath))
-                        {
-                            File.Copy(backupPath, _dbPath, overwrite: true);
-                        }
+                        File.Copy(backupPath, _dbPath, overwrite: true);
                         Open();
                     }
                     catch (Exception rollbackEx)
