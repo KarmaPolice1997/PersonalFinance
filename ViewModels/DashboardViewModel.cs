@@ -31,52 +31,23 @@ public partial class DashboardViewModel : ViewModelBase
     public double BalanceCardWidth { get; private set; } = DefaultBalanceCardWidth;
     public double TopSectionHeight { get; private set; } = DefaultTopSectionHeight;
 
-    [ObservableProperty]
-    public partial string TotalBalanceText { get; set; } = "0 đ";
-
-    [ObservableProperty]
-    public partial string GrowthText { get; set; } = "+0.0%";
-
-    [ObservableProperty]
-    public partial string GrowthGlyph { get; set; } = "\uE70E";
-
-    [ObservableProperty]
-    public partial Tone GrowthTone { get; set; } = Tone.Positive;
-
-    [ObservableProperty]
-    public partial string SpentAmountText { get; set; } = "0 đ";
-
-    [ObservableProperty]
-    public partial string SpentTargetText { get; set; } = "/ 15,000,000 đ";
-
-    [ObservableProperty]
-    public partial string MemberLevel { get; set; } = "Mới bắt đầu";
-
-    [ObservableProperty]
-    public partial string BudgetInsightText { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string BudgetInsightGlyph { get; set; } = "\uE73E";
-
-    [ObservableProperty]
-    public partial Tone BudgetInsightTone { get; set; } = Tone.Positive;
-
-    [ObservableProperty]
-    public partial double LimitPercentage { get; set; } = 0;
-
-    [ObservableProperty]
-    public partial string ChartTooltipText { get; set; } = "0 đ";
-
-    [ObservableProperty]
-    public partial string SearchText { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial Visibility UnreadBadgeVisibility { get; set; } = Visibility.Collapsed;
+    [ObservableProperty] public partial string TotalBalanceText { get; set; } = "0 đ";
+    [ObservableProperty] public partial string GrowthText { get; set; } = "+0.0%";
+    [ObservableProperty] public partial string GrowthGlyph { get; set; } = "\uE70E";
+    [ObservableProperty] public partial Tone GrowthTone { get; set; } = Tone.Positive;
+    [ObservableProperty] public partial string SpentAmountText { get; set; } = "0 đ";
+    [ObservableProperty] public partial string SpentTargetText { get; set; } = "/ 15,000,000 đ";
+    [ObservableProperty] public partial string MemberLevel { get; set; } = "Mới bắt đầu";
+    [ObservableProperty] public partial string BudgetInsightText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string BudgetInsightGlyph { get; set; } = "\uE73E";
+    [ObservableProperty] public partial Tone BudgetInsightTone { get; set; } = Tone.Positive;
+    [ObservableProperty] public partial double LimitPercentage { get; set; } = 0;
+    [ObservableProperty] public partial string ChartTooltipText { get; set; } = "0 đ";
+    [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty] public partial Visibility UnreadBadgeVisibility { get; set; } = Visibility.Collapsed;
 
     public ObservableCollection<TransactionItem> RecentTransactions { get; } = new();
-
     public ObservableCollection<DailyActivityItem> WeeklyActivities { get; } = new();
-
     public ObservableCollection<NotificationItem> Notifications { get; } = new();
 
     public DashboardViewModel(IFinanceService financeService, IDialogService dialogService, ShellViewModel shellViewModel)
@@ -88,89 +59,49 @@ public partial class DashboardViewModel : ViewModelBase
         RefreshData();
     }
 
-    protected override void OnDataRefreshed()
-    {
-        RefreshData();
-    }
+    protected override void OnDataRefreshed() => RefreshData();
 
-    partial void OnSearchTextChanged(string value)
-    {
-        RefreshRecentTransactions();
-    }
+    partial void OnSearchTextChanged(string value) => RefreshRecentTransactions();
 
     public void RefreshData()
     {
-        DateTime now = DateTime.Today;
-        DateTime startOfMonth = new DateTime(now.Year, now.Month, 1);
-        DateTime endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
+        DateTime now = DateTime.Now;
+        var startOfMonth = new DateTime(now.Year, now.Month, 1);
+        var endOfMonth = startOfMonth.AddMonths(1).AddDays(-1);
 
-        var monthlySummary = FinanceService.GetSummary(startOfMonth, endOfMonth);
-
-        // 1. Total Balance across all accounts
-        TotalBalanceText = Formatters.Currency(monthlySummary.TotalAssets);
-
-        // 2. Real Monthly Growth / Savings Rate
-        decimal monthlyIncome = monthlySummary.TotalIncome;
-        decimal monthlyExpense = monthlySummary.TotalExpense;
-        if (monthlyIncome > 0)
-        {
-            decimal netRate = (monthlyIncome - monthlyExpense) / monthlyIncome * 100m;
-            bool isPositive = netRate >= 0;
-            string prefix = isPositive ? "+" : "";
-            GrowthText = $"{prefix}{netRate:0.0}% tháng này";
-            GrowthGlyph = isPositive ? "\uE70E" : "\uE70D";
-            GrowthTone = isPositive ? Tone.Positive : Tone.Negative;
-        }
-        else if (monthlyExpense > 0)
-        {
-            GrowthText = $"-{Formatters.CompactCurrency(monthlyExpense)} tháng này";
-            GrowthGlyph = "\uE70D";
-            GrowthTone = Tone.Negative;
-        }
-        else
-        {
-            GrowthText = "0.0% tháng này";
-            GrowthGlyph = "\uE70E";
-            GrowthTone = Tone.Positive;
-        }
-
-        // 3. Monthly Spending & Configurable Target calculation
+        var summary = FinanceService.GetSummary(startOfMonth, endOfMonth);
         decimal monthlyTarget = FinanceService.GetMonthlyBudget();
+        var display = DashboardSummaryBuilder.Build(summary, monthlyTarget);
 
-        SpentAmountText = Formatters.CompactCurrency(monthlyExpense) + " đ";
-        SpentTargetText = "/ " + Formatters.CompactCurrency(monthlyTarget) + " đ";
+        TotalBalanceText = display.TotalBalanceText;
+        GrowthText = display.GrowthText;
+        GrowthGlyph = display.GrowthGlyph;
+        GrowthTone = display.GrowthTone;
+        SpentAmountText = display.SpentAmountText;
+        SpentTargetText = display.SpentTargetText;
+        MemberLevel = display.MemberLevel;
+        BudgetInsightText = display.BudgetInsightText;
+        BudgetInsightGlyph = display.BudgetInsightGlyph;
+        BudgetInsightTone = display.BudgetInsightTone;
+        LimitPercentage = display.LimitPercentage;
 
-        double ratio = monthlyTarget > 0 ? (double)(monthlyExpense / monthlyTarget) : 0;
-        decimal remaining = monthlyTarget - monthlyExpense;
-        string levelLabel = remaining < 0m
-            ? "Vượt hạn mức chi tiêu"
-            : remaining == 0m
-                ? "Đã chạm hạn mức"
-                : ratio switch
-                {
-                    < 0.25 => "Tiết kiệm xuất sắc",
-                    < 0.6 => "Chi tiêu hợp lý",
-                    < 0.85 => "Đạt mức tiêu chuẩn",
-                    _ => "Sắp chạm hạn mức"
-                };
-        MemberLevel = $"{levelLabel} ({ratio * 100:0.#}%)";
-
-        string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
-        BudgetInsightText = $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}";
-
-        (BudgetInsightTone, BudgetInsightGlyph) = DisplayHelpers.GetBudgetInsightVisual(remaining, ratio);
-
-        // 4. Limit Progress
-        LimitPercentage = Math.Min(100, Math.Max(0, ratio * 100));
-
-        // 5. Recent transactions (filtered by SearchText if any)
         RefreshRecentTransactions();
-
-        // 6. Weekly Activity data & spline curve
         decimal weekTotal = ComputeWeeklyActivity();
 
-        // 7. Real Notifications
-        BuildNotifications(monthlyExpense, monthlyTarget, ratio, weekTotal);
+        Notifications.Clear();
+        var notifications = NotificationBuilder.Build(
+            summary.TotalExpense,
+            monthlyTarget,
+            display.Ratio,
+            weekTotal,
+            FinanceService.GetAllAccounts(),
+            FinanceService.GetTransactions().FirstOrDefault());
+
+        foreach (var item in notifications)
+        {
+            Notifications.Add(item);
+        }
+        UnreadBadgeVisibility = Notifications.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshRecentTransactions()
@@ -192,14 +123,7 @@ public partial class DashboardViewModel : ViewModelBase
             var visual = DisplayHelpers.GetTransactionVisual(t.Type, t.Amount);
 
             RecentTransactions.Add(new TransactionItem(
-                t.Id,
-                title,
-                dateStr,
-                visual.AmountText,
-                visual.Tone,
-                visual.Glyph,
-                t
-            ));
+                t.Id, title, dateStr, visual.AmountText, visual.Tone, visual.Glyph, t));
         }
     }
 
@@ -207,70 +131,37 @@ public partial class DashboardViewModel : ViewModelBase
     {
         WeeklyActivities.Clear();
         DateTime today = DateTime.Today;
-        var days = Enumerable.Range(0, 7)
-            .Select(i => today.AddDays(-6 + i))
-            .ToList();
+        var weekTx = FinanceService.GetTransactions(fromDate: today.AddDays(-6), toDate: today);
+        var result = WeeklyActivityBuilder.Build(weekTx, today, _currentPlotHeight);
 
-        var weekTx = FinanceService.GetTransactions(fromDate: days.First(), toDate: days.Last())
-            .Where(t => t.Type == TransactionType.Expense)
-            .ToList();
-
-        decimal maxSpend = 0m;
-        decimal weekTotal = 0m;
-        var dailySpends = new List<(DateTime Date, decimal Spend)>(7);
-
-        foreach (var day in days)
+        foreach (var day in result.Days)
         {
-            decimal dayTotal = weekTx
-                .Where(t => t.TransactionDate.Date == day.Date)
-                .Sum(t => t.Amount);
-
-            weekTotal += dayTotal;
-            if (dayTotal > maxSpend) maxSpend = dayTotal;
-            dailySpends.Add((day, dayTotal));
-        }
-
-        double maxBarHeight = GetMaxBarHeight(_currentPlotHeight);
-
-        foreach (var (date, spend) in dailySpends)
-        {
-            bool isToday = date.Date == today;
-            double normalized = maxSpend > 0 ? (double)(spend / maxSpend) : 0.0;
-            double height = CalculateBarHeight(normalized, maxBarHeight);
-            double opacity = spend <= 0 ? 0.16 : (isToday ? 0.58 : 0.28);
-
             WeeklyActivities.Add(new DailyActivityItem(
-                GetVietnameseShortDayName(date),
-                date.ToString("dd/MM"),
-                spend,
-                Formatters.Currency(spend),
-                normalized,
-                height,
-                opacity,
-                isToday
-            ));
+                day.DayName,
+                day.FullDateLabel,
+                day.Amount,
+                day.AmountText,
+                day.NormalizedValue,
+                day.BarHeight,
+                day.BarOpacity,
+                day.IsToday));
         }
 
-        decimal todaySpend = dailySpends.Last().Spend;
-        _defaultChartTooltipText = todaySpend > 0
-            ? $"Hôm nay: {Formatters.Currency(todaySpend)}"
-            : $"7 ngày: {Formatters.Currency(weekTotal)}";
+        _defaultChartTooltipText = result.DefaultTooltipText;
         ChartTooltipText = _defaultChartTooltipText;
-
         WeeklyActivityUpdated?.Invoke(this, EventArgs.Empty);
-        return weekTotal;
+        return result.WeekTotal;
     }
 
     public void UpdateChartPlotHeight(double plotHeight)
     {
-        if (plotHeight <= 0)
-            return;
+        if (plotHeight <= 0) return;
 
         _currentPlotHeight = plotHeight;
-        double maxBarHeight = GetMaxBarHeight(plotHeight);
+        double maxBarHeight = WeeklyActivityBuilder.GetMaxBarHeight(plotHeight);
         foreach (var item in WeeklyActivities)
         {
-            item.BarHeight = CalculateBarHeight(item.NormalizedValue, maxBarHeight);
+            item.BarHeight = WeeklyActivityBuilder.CalculateBarHeight(item.NormalizedValue, maxBarHeight);
         }
     }
 
@@ -280,24 +171,6 @@ public partial class DashboardViewModel : ViewModelBase
             ? _defaultChartTooltipText
             : $"{item.DayName} ({item.FullDateLabel}): {item.AmountText}";
     }
-
-    private static double GetMaxBarHeight(double plotHeight) =>
-        Math.Max(32.0, plotHeight - 28.0);
-
-    private static double CalculateBarHeight(double normalizedValue, double maxBarHeight) =>
-        normalizedValue <= 0 ? 4.0 : Math.Max(8.0, normalizedValue * maxBarHeight);
-
-    private static string GetVietnameseShortDayName(DateTime date) => date.DayOfWeek switch
-    {
-        DayOfWeek.Monday => "T2",
-        DayOfWeek.Tuesday => "T3",
-        DayOfWeek.Wednesday => "T4",
-        DayOfWeek.Thursday => "T5",
-        DayOfWeek.Friday => "T6",
-        DayOfWeek.Saturday => "T7",
-        DayOfWeek.Sunday => "CN",
-        _ => date.ToString("ddd", CultureInfo.InvariantCulture)
-    };
 
     private void LoadLayoutSettings()
     {
@@ -309,9 +182,9 @@ public partial class DashboardViewModel : ViewModelBase
     private double LoadClampedSetting(string key, double fallback, double min, double max)
     {
         string raw = FinanceService.GetSetting(key, string.Empty);
-        if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-            return Math.Clamp(value, min, max);
-        return fallback;
+        return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+            ? Math.Clamp(value, min, max)
+            : fallback;
     }
 
     public void SaveRightPanelWidth(double width)
@@ -341,114 +214,21 @@ public partial class DashboardViewModel : ViewModelBase
         LayoutResetRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private static string BuildBudgetRemainingDetail(decimal monthlyTarget, decimal monthlyExpense)
-    {
-        decimal remaining = monthlyTarget - monthlyExpense;
-        return remaining switch
-        {
-            > 0m => $"Còn có thể chi {Formatters.Currency(remaining)} trước khi đạt hạn mức.",
-            0m => "Đã chạm đúng hạn mức chi tiêu tháng này.",
-            _ => $"Đã vượt hạn mức {Formatters.Currency(-remaining)} trong tháng này."
-        };
-    }
-
-    private void BuildNotifications(decimal monthlyExpense, decimal monthlyTarget, double ratio, decimal weekTotal)
-    {
-        Notifications.Clear();
-
-        // 1. Budget alert
-        decimal remaining = monthlyTarget - monthlyExpense;
-        string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
-
-        if (ratio >= 0.85)
-        {
-            Notifications.Add(new NotificationItem(
-                remaining < 0m ? "Cảnh báo vượt hạn mức chi tiêu" : "Cảnh báo hạn mức chi tiêu",
-                $"Bạn đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
-                "Tháng này",
-                "\uE7BA",
-                Tone.Negative
-            ));
-        }
-        else
-        {
-            Notifications.Add(new NotificationItem(
-                "Ngân sách trong tầm kiểm soát",
-                $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
-                "Tháng này",
-                "\uE73E",
-                Tone.Positive
-            ));
-        }
-
-        // 2. Low balance check across accounts
-        var accounts = FinanceService.GetAllAccounts();
-        foreach (var acc in accounts.Where(a => a.CurrentBalance <= 200_000m))
-        {
-            Notifications.Add(new NotificationItem(
-                $"Số dư thấp: {acc.Name}",
-                $"Số dư hiện tại chỉ còn {Formatters.Currency(acc.CurrentBalance, acc.Currency)}.",
-                "Ví & Tài khoản",
-                "\uE7BA",
-                Tone.Warning
-            ));
-        }
-
-        // 3. Weekly spending summary
-        Notifications.Add(new NotificationItem(
-            "Tổng kết 7 ngày qua",
-            $"Tổng chi tiêu 7 ngày gần nhất: {Formatters.Currency(weekTotal)}.",
-            "7 ngày qua",
-            "\uE9D2",
-            Tone.Info
-        ));
-
-        // 4. Latest transaction notification
-        var latestTx = FinanceService.GetTransactions().FirstOrDefault();
-        if (latestTx != null)
-        {
-            var visual = DisplayHelpers.GetTransactionVisual(latestTx.Type, latestTx.Amount);
-
-            Notifications.Add(new NotificationItem(
-                string.IsNullOrWhiteSpace(latestTx.Note) ? "Giao dịch mới nhất" : latestTx.Note,
-                $"{visual.Sign}{Formatters.Currency(latestTx.Amount)}",
-                Formatters.RelativeDate(latestTx.TransactionDate),
-                visual.Glyph,
-                visual.Tone
-            ));
-        }
-
-        UnreadBadgeVisibility = Notifications.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     [RelayCommand]
-    public void MarkNotificationsRead()
-    {
-        UnreadBadgeVisibility = Visibility.Collapsed;
-    }
+    public void MarkNotificationsRead() => UnreadBadgeVisibility = Visibility.Collapsed;
 
     [RelayCommand]
     public void GoToTransactions()
     {
         if (!string.IsNullOrWhiteSpace(SearchText))
-        {
             _shellViewModel.NavigateToTransactionsWithSearch(SearchText);
-        }
         else
-        {
             _shellViewModel.NavigateTo("Transactions");
-        }
     }
 
     [RelayCommand]
-    public async Task EditMonthlyBudgetAsync()
-    {
-        await _dialogService.ShowMonthlyBudgetDialogAsync();
-    }
+    public void GoToAccounts() => _shellViewModel.NavigateTo("Accounts");
 
     [RelayCommand]
-    public void GoToAccounts()
-    {
-        _shellViewModel.NavigateTo("Accounts");
-    }
+    public async Task EditMonthlyBudgetAsync() => await _dialogService.ShowMonthlyBudgetDialogAsync();
 }

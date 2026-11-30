@@ -64,11 +64,3 @@ public partial class DailyActivityItem : ObservableObject
         IsToday = isToday;
     }
 }
-
-public record NotificationItem(
-    string Title,
-    string Message,
-    string TimeText,
-    string Glyph,
-    Tone Tone
-);

@@ -4,10 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:models="using:AtomFinance.WinUI.Models"
-    xmlns:views="using:AtomFinance.WinUI.Views"
     xmlns:controls="using:AtomFinance.WinUI.Controls"
-    xmlns:helpers="using:AtomFinance.WinUI.Helpers"
+    xmlns:dashboard="using:AtomFinance.WinUI.Views.Dashboard"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -27,7 +25,7 @@
                 <ColumnDefinition x:Name="RightPanelColumn" Width="380" />
             </Grid.ColumnDefinitions>
 
-            <!-- ==================== CENTER DASHBOARD AREA ==================== -->
+            <!-- Center Dashboard Area -->
             <Grid x:Name="CenterDashboardGrid" Grid.Row="0" Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="76" />
@@ -64,54 +62,16 @@
                     </Grid>
                 </Border>
 
-                <!-- Row 1: Balance & Activity Chart -->
-                <Grid x:Name="TopRowSplitGrid" Grid.Row="1">
+                <!-- Row 1: Balance Card + Weekly Activity Chart -->
+                <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition x:Name="BalanceColumn" Width="300" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition x:Name="ChartColumn" Width="*" MinWidth="260" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Your Balance Card -->
-                    <StackPanel Grid.Column="0" Padding="32,20" Spacing="10" VerticalAlignment="Center">
-                        <TextBlock Text="Tổng tài sản khả dụng"
-                                   FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextSecondaryBrush}"
-                                   MaxLines="1" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{x:Bind ViewModel.TotalBalanceText, Mode=OneWay}"
-                                   FontSize="30" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    <dashboard:BalanceCardControl Grid.Column="0" ViewModel="{x:Bind ViewModel}" />
 
-                        <Grid ColumnSpacing="6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="16" Height="16" CornerRadius="8"
-                                    helpers:ToneStyle.AccentBackgroundTone="{x:Bind ViewModel.GrowthTone, Mode=OneWay}"
-                                    VerticalAlignment="Center">
-                                <FontIcon Glyph="{x:Bind ViewModel.GrowthGlyph, Mode=OneWay}" FontSize="9" Foreground="#12121D"/>
-                            </Border>
-                            <TextBlock Grid.Column="1"
-                                       Text="{x:Bind ViewModel.GrowthText, Mode=OneWay}"
-                                       FontSize="13" FontWeight="SemiBold"
-                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.GrowthTone, Mode=OneWay}"
-                                       MaxLines="1" TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Button Command="{x:Bind ViewModel.GoToAccountsCommand}"
-                                Background="{ThemeResource AccentPurpleBgBrush}"
-                                Foreground="{ThemeResource AccentPurpleTextBrush}"
-                                CornerRadius="12" Padding="20,10" BorderThickness="0" Margin="0,8,0,0">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="&#xE8C7;" FontSize="14"/>
-                                <TextBlock Text="Ví / Tài khoản" FontSize="13" FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
-                    <!-- Draggable Vertical Divider: Balance Card <-> 7-Day Chart -->
                     <controls:PaneSplitter x:Name="TopRowVerticalSplitter"
                                            Grid.Column="1"
                                            Orientation="Vertical"
@@ -122,146 +82,9 @@
                                            DefaultSize="300"
                                            ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
 
-                    <!-- Weekly Activity Spline & Bar Chart -->
-                    <Grid Grid.Column="2" Padding="28,18,28,16" RowSpacing="10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- Chart Header + Dynamic Summary Pill -->
-                        <Grid Grid.Row="0" ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Grid.Column="0"
-                                       MaxLines="1"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center">
-                                <Run Text="Hoạt động chi tiêu 7 ngày"
-                                     FontSize="13" FontWeight="SemiBold"
-                                     Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                <Run Text=" · 7 ngày gần nhất"
-                                     FontSize="11"
-                                     Foreground="{ThemeResource TextSecondaryBrush}"/>
-                            </TextBlock>
-
-                            <Border Grid.Column="1"
-                                    MaxWidth="180"
-                                    Background="{ThemeResource AccentMintBgBrush}"
-                                    BorderBrush="{ThemeResource AccentMintBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="10"
-                                    Padding="10,4"
-                                    VerticalAlignment="Center"
-                                    ToolTipService.ToolTip="{x:Bind ViewModel.ChartTooltipText, Mode=OneWay}">
-                                <TextBlock Text="{x:Bind ViewModel.ChartTooltipText, Mode=OneWay}"
-                                           FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource AccentMintTextBrush}"
-                                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
-                            </Border>
-                        </Grid>
-
-                        <!-- Unified Responsive Plot + Bars + Labels -->
-                        <Grid x:Name="WeeklyChartHost" Grid.Row="1">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" MinHeight="88"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- Plot Area (Gridlines, Gradient Area, Spline, Dots, Bars share exact Row 0 bounds) -->
-                            <Grid x:Name="WeeklyPlotArea" Grid.Row="0">
-                                <!-- Horizontal reference lines -->
-                                <Border Height="1" VerticalAlignment="Top" Margin="0,12,0,0"
-                                        Background="{ThemeResource ChartGridBrush}" Opacity="0.7"
-                                        IsHitTestVisible="False"/>
-                                <Border Height="1" VerticalAlignment="Center"
-                                        Background="{ThemeResource ChartGridBrush}" Opacity="0.7"
-                                        IsHitTestVisible="False"/>
-                                <Border Height="1" VerticalAlignment="Bottom"
-                                        Background="{ThemeResource ChartGridBrush}"
-                                        IsHitTestVisible="False"/>
-
-                                <!-- Soft Area Fill under Spline -->
-                                <Path x:Name="WeeklyAreaPath" IsHitTestVisible="False">
-                                    <Path.Fill>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#408A7CFB" Offset="0.0"/>
-                                            <GradientStop Color="#008A7CFB" Offset="1.0"/>
-                                        </LinearGradientBrush>
-                                    </Path.Fill>
-                                </Path>
-
-                                <!-- 7 Equal-Width Bottom-Aligned Bars + Hover Targets -->
-                                <ItemsControl ItemsSource="{x:Bind ViewModel.WeeklyActivities, Mode=OneWay}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <controls:EqualColumnsPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:DailyActivityItem">
-                                            <Grid Background="Transparent"
-                                                  PointerEntered="OnActivityColumnPointerEntered"
-                                                  PointerExited="OnActivityColumnPointerExited"
-                                                  ToolTipService.ToolTip="{x:Bind AmountText}">
-                                                <Border Width="14"
-                                                        Height="{x:Bind BarHeight, Mode=OneWay}"
-                                                        CornerRadius="6,6,2,2"
-                                                        Background="{ThemeResource AccentPurpleBrush}"
-                                                        Opacity="{x:Bind BarOpacity, Mode=OneWay}"
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Bottom"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <!-- Smooth Cubic Bezier Spline -->
-                                <Path x:Name="WeeklySplinePath"
-                                      Stroke="{ThemeResource ChartLineBrush}"
-                                      StrokeThickness="2.5"
-                                      StrokeLineJoin="Round"
-                                      StrokeStartLineCap="Round"
-                                      StrokeEndLineCap="Round"
-                                      IsHitTestVisible="False"/>
-
-                                <!-- Data Point Markers Canvas -->
-                                <Canvas x:Name="WeeklyDotsCanvas" IsHitTestVisible="False"/>
-                            </Grid>
-
-                            <!-- Aligned X-Axis Day Labels Row -->
-                            <ItemsControl Grid.Row="1"
-                                          Margin="0,8,0,0"
-                                          ItemsSource="{x:Bind ViewModel.WeeklyActivities, Mode=OneWay}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <controls:EqualColumnsPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:DailyActivityItem">
-                                        <Grid Background="Transparent"
-                                              PointerEntered="OnActivityColumnPointerEntered"
-                                              PointerExited="OnActivityColumnPointerExited"
-                                              ToolTipService.ToolTip="{x:Bind AmountText}">
-                                            <TextBlock Text="{x:Bind DayName}"
-                                                       FontSize="11"
-                                                       FontWeight="{x:Bind DayFontWeight}"
-                                                       Foreground="{ThemeResource TextSecondaryBrush}"
-                                                       TextTrimming="Clip"
-                                                       HorizontalAlignment="Center"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Grid>
-                    </Grid>
+                    <dashboard:WeeklyActivityChartControl Grid.Column="2" ViewModel="{x:Bind ViewModel}" />
                 </Grid>
 
-                <!-- Draggable Horizontal Divider: Top Section <-> Financial Health Gauge -->
                 <controls:PaneSplitter x:Name="CenterHorizontalSplitter"
                                        Grid.Row="2"
                                        Orientation="Horizontal"
@@ -275,125 +98,11 @@
                 <!-- Row 2: Member Level & Financial Health Gauge -->
                 <ScrollViewer x:Name="BottomSectionScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
                     <Grid Padding="40,24,40,28">
-                        <Border x:Name="GaugeCardBorder"
-                                Background="{ThemeResource SurfaceCardBrush}"
-                                BorderBrush="{ThemeResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="20"
-                                Padding="32,24"
-                                VerticalAlignment="Center">
-                            <Grid x:Name="GaugeCardGrid">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Left Info -->
-                                <StackPanel x:Name="GaugeInfoPanel" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Spacing="16">
-                                    <TextBlock Text="Cấp độ tài chính cá nhân"
-                                               FontSize="16" FontWeight="Bold"
-                                               Foreground="{ThemeResource TextPrimaryBrush}"
-                                               TextWrapping="Wrap"/>
-
-                                    <Grid Margin="0,4,0,0" ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="Trạng thái chi tiêu tháng"
-                                                       FontSize="12"
-                                                       Foreground="{ThemeResource TextSecondaryBrush}"
-                                                       TextWrapping="Wrap"/>
-                                            <TextBlock Text="{x:Bind ViewModel.MemberLevel, Mode=OneWay}"
-                                                       FontSize="18" FontWeight="Bold"
-                                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
-                                                       TextWrapping="Wrap"/>
-                                        </StackPanel>
-
-                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
-                                            <TextBlock Text="Đã chi / Ngân sách tháng"
-                                                       FontSize="12"
-                                                       Foreground="{ThemeResource TextSecondaryBrush}"
-                                                       TextWrapping="Wrap"
-                                                       HorizontalAlignment="Right"/>
-                                            <TextBlock FontSize="15"
-                                                       Margin="0,2,0,0"
-                                                       TextWrapping="Wrap"
-                                                       HorizontalAlignment="Right">
-                                                <Run Text="{x:Bind ViewModel.SpentAmountText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                                <Run Text="{x:Bind ViewModel.SpentTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <!-- Dynamic Budget Insights Banner -->
-                                    <Border helpers:ToneStyle.BadgeBackgroundTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
-                                            helpers:ToneStyle.BorderTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
-                                            CornerRadius="14" Padding="20,12"
-                                            BorderThickness="1">
-                                        <Grid ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <FontIcon Grid.Column="0"
-                                                      Glyph="{x:Bind ViewModel.BudgetInsightGlyph, Mode=OneWay}"
-                                                      FontSize="16"
-                                                      helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
-                                                      VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{x:Bind ViewModel.BudgetInsightText, Mode=OneWay}"
-                                                       FontSize="12" FontWeight="SemiBold"
-                                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
-                                                       TextWrapping="Wrap"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-                                </StackPanel>
-
-                                <!-- Right Semi-Circle Gauge -->
-                                <Viewbox x:Name="GaugeVisualContainer"
-                                         Grid.Row="0" Grid.Column="1"
-                                         MaxWidth="220"
-                                         Stretch="Uniform"
-                                         HorizontalAlignment="Center"
-                                         VerticalAlignment="Center"
-                                         Margin="32,0,0,0">
-                                    <Grid Width="220" Height="130">
-                                        <!-- Background Track Arc -->
-                                        <Path Stroke="{ThemeResource GaugeTrackBrush}" StrokeThickness="22"
-                                              Data="M 20,110 A 85,85 0 0 1 190,110"/>
-                                        <!-- Spent / Health Arc -->
-                                        <Path x:Name="GaugeHealthArc" Stroke="{ThemeResource AccentMintBrush}" StrokeThickness="22"/>
-                                        <!-- Remaining Target Arc -->
-                                        <Path x:Name="GaugeTargetArc" Stroke="{ThemeResource AccentPurpleBrush}" StrokeThickness="22"/>
-
-                                        <!-- Center Dial Badge -->
-                                        <Border Width="60" Height="60" CornerRadius="30"
-                                                Background="{ThemeResource DialCenterBrush}"
-                                                BorderBrush="{ThemeResource BorderBrush}"
-                                                BorderThickness="4"
-                                                VerticalAlignment="Bottom" HorizontalAlignment="Center">
-                                            <Border Width="42" Height="42" CornerRadius="21" Background="{ThemeResource AccentPurpleBgBrush}">
-                                                <FontIcon Glyph="&#xEC4A;" FontSize="18" Foreground="{ThemeResource AccentPurpleTextBrush}"
-                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </Border>
-                                    </Grid>
-                                </Viewbox>
-                            </Grid>
-                        </Border>
+                        <dashboard:BudgetGaugeCardControl ViewModel="{x:Bind ViewModel}" />
                     </Grid>
                 </ScrollViewer>
             </Grid>
 
-            <!-- Draggable Vertical Divider: Center Dashboard <-> Right Activity Panel -->
             <controls:PaneSplitter x:Name="MainVerticalSplitter"
                                    Grid.Row="0" Grid.Column="1"
                                    Orientation="Vertical"
@@ -404,253 +113,10 @@
                                    DefaultSize="380"
                                    ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
 
-            <!-- ==================== RIGHT ACTIVITY PANEL ==================== -->
-            <Grid x:Name="RightPanelGrid" Grid.Row="0" Grid.Column="2" Background="{ThemeResource SurfaceAltBrush}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="76" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Right Top Bar: Interactive Search + Real Notification Flyout -->
-                <Border Grid.Row="0"
-                        Background="{ThemeResource SurfaceBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="0,0,0,1" Padding="24,0">
-                    <Grid VerticalAlignment="Center" ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Real Search Box -->
-                        <TextBox Grid.Column="0"
-                                 x:Name="DashboardSearchBox"
-                                 Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 PlaceholderText="Tìm giao dịch, danh mục, ví..."
-                                 CornerRadius="10"
-                                 VerticalAlignment="Center"
-                                 KeyDown="OnSearchBoxKeyDown"/>
-
-                        <!-- Real Notification Button with Badge & Flyout -->
-                        <Button Grid.Column="1"
-                                Background="{ThemeResource SurfaceHighlightBrush}"
-                                BorderBrush="{ThemeResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="10"
-                                Width="40" Height="38"
-                                Padding="0"
-                                ToolTipService.ToolTip="Thông báo tài chính">
-                            <Grid>
-                                <FontIcon Glyph="&#xEA8F;" FontSize="16" Foreground="{ThemeResource TextPrimaryBrush}"
-                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Ellipse Width="8" Height="8"
-                                         Fill="{ThemeResource AccentMintBrush}"
-                                         HorizontalAlignment="Right" VerticalAlignment="Top"
-                                         Margin="0,6,6,0"
-                                         Visibility="{x:Bind ViewModel.UnreadBadgeVisibility, Mode=OneWay}"/>
-                            </Grid>
-
-                            <Button.Flyout>
-                                <Flyout Placement="BottomEdgeAlignedRight">
-                                    <StackPanel Width="320" Spacing="12">
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0"
-                                                       Text="Thông báo"
-                                                       FontSize="15" FontWeight="Bold"
-                                                       Foreground="{ThemeResource TextPrimaryBrush}"
-                                                       MaxLines="1" TextTrimming="CharacterEllipsis"
-                                                       VerticalAlignment="Center"/>
-                                            <Button Grid.Column="1"
-                                                    Command="{x:Bind ViewModel.MarkNotificationsReadCommand}"
-                                                    Content="Đánh dấu đã đọc"
-                                                    FontSize="11"
-                                                    Background="Transparent"
-                                                    BorderThickness="0"
-                                                    Foreground="{ThemeResource AccentPurpleTextBrush}"
-                                                    HorizontalAlignment="Right"
-                                                    Padding="6,2"/>
-                                        </Grid>
-
-                                        <ItemsControl ItemsSource="{x:Bind ViewModel.Notifications, Mode=OneWay}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="models:NotificationItem">
-                                                    <Border Background="{ThemeResource SurfaceCardBrush}"
-                                                            BorderBrush="{ThemeResource BorderLightBrush}"
-                                                            BorderThickness="1"
-                                                            CornerRadius="10"
-                                                            Padding="12,10"
-                                                            Margin="0,0,0,8">
-                                                        <Grid ColumnSpacing="10">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-
-                                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="16"
-                                                                    helpers:ToneStyle.BadgeBackgroundTone="{x:Bind Tone}" VerticalAlignment="Top">
-                                                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="14"
-                                                                          helpers:ToneStyle.TextTone="{x:Bind Tone}"
-                                                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Border>
-
-                                                            <StackPanel Grid.Column="1" Spacing="2">
-                                                                <Grid ColumnSpacing="8">
-                                                                    <Grid.ColumnDefinitions>
-                                                                        <ColumnDefinition Width="*" />
-                                                                        <ColumnDefinition Width="Auto" />
-                                                                    </Grid.ColumnDefinitions>
-                                                                    <TextBlock Grid.Column="0"
-                                                                               Text="{x:Bind Title}"
-                                                                               FontSize="12" FontWeight="SemiBold"
-                                                                               Foreground="{ThemeResource TextPrimaryBrush}"
-                                                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
-                                                                    <TextBlock Grid.Column="1"
-                                                                               Text="{x:Bind TimeText}"
-                                                                               FontSize="10"
-                                                                               Foreground="{ThemeResource TextSecondaryBrush}"
-                                                                               HorizontalAlignment="Right"/>
-                                                                </Grid>
-                                                                <TextBlock Text="{x:Bind Message}" FontSize="11"
-                                                                           Foreground="{ThemeResource TextSecondaryBrush}"
-                                                                           TextWrapping="Wrap"/>
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                    </Grid>
-                </Border>
-
-                <!-- Limit & Activity Scroll -->
-                <ScrollViewer x:Name="RightPanelScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Padding="24,24,24,20" Spacing="24">
-                        <!-- Internet Limit Progress -->
-                        <Border Background="{ThemeResource SurfaceCardBrush}"
-                                BorderBrush="{ThemeResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="16" Padding="18">
-                            <Grid RowSpacing="8">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-
-                                <Grid Grid.Row="0" ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0"
-                                               Text="Hạn mức chi tiêu tháng"
-                                               FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextPrimaryBrush}"
-                                               MaxLines="1" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center"/>
-                                    <Button Grid.Column="1"
-                                            Command="{x:Bind ViewModel.EditMonthlyBudgetCommand}"
-                                            Background="Transparent" BorderThickness="0"
-                                            Padding="6" CornerRadius="6"
-                                            ToolTipService.ToolTip="Chỉnh hạn mức chi tiêu tháng">
-                                        <FontIcon Glyph="&#xE70F;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
-                                    </Button>
-                                </Grid>
-
-                                <TextBlock Grid.Row="1"
-                                           FontSize="12"
-                                           MaxLines="1" TextTrimming="CharacterEllipsis">
-                                    <Run Text="{x:Bind ViewModel.SpentAmountText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                    <Run Text=" "/>
-                                    <Run Text="{x:Bind ViewModel.SpentTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
-                                </TextBlock>
-
-                                <ProgressBar Grid.Row="2"
-                                             Minimum="0" Maximum="100"
-                                             Value="{x:Bind ViewModel.LimitPercentage, Mode=OneWay}"
-                                             Height="8" CornerRadius="4"
-                                             Foreground="{ThemeResource AccentPurpleBrush}"
-                                             Background="{ThemeResource AccentPurpleBgBrush}"/>
-                            </Grid>
-                        </Border>
-
-                        <!-- Recent Activity List -->
-                        <StackPanel Spacing="14">
-                            <Grid>
-                                <TextBlock Text="Hoạt động gần đây" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}" VerticalAlignment="Center"/>
-                            </Grid>
-
-                            <!-- Items List using DataTemplate and MVVM binding -->
-                            <ItemsControl ItemsSource="{x:Bind ViewModel.RecentTransactions, Mode=OneWay}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="models:TransactionItem">
-                                        <Border Background="{ThemeResource SurfaceCardBrush}"
-                                                BorderBrush="{ThemeResource BorderLightBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="14"
-                                                Padding="14,10"
-                                                Margin="0,0,0,10">
-                                            <Grid ColumnSpacing="8">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <!-- Badge Icon -->
-                                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19"
-                                                        helpers:ToneStyle.BadgeBackgroundTone="{x:Bind Tone}"
-                                                        Margin="0,0,4,0">
-                                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="15"
-                                                              helpers:ToneStyle.TextTone="{x:Bind Tone}"
-                                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-
-                                                <!-- Text info -->
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                    <TextBlock Text="{x:Bind Title}"
-                                                               FontSize="13" FontWeight="SemiBold"
-                                                               Foreground="{ThemeResource TextPrimaryBrush}"
-                                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{x:Bind Subtitle}"
-                                                               FontSize="11"
-                                                               Foreground="{ThemeResource TextSecondaryBrush}"
-                                                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
-                                                </StackPanel>
-
-                                                <!-- Amount -->
-                                                <TextBlock Grid.Column="2"
-                                                           Text="{x:Bind AmountText}"
-                                                           FontSize="13" FontWeight="Bold"
-                                                           helpers:ToneStyle.TextTone="{x:Bind Tone}"
-                                                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <!-- Show More Button -->
-                            <Button Command="{x:Bind ViewModel.GoToTransactionsCommand}"
-                                    Background="Transparent" BorderThickness="0"
-                                    HorizontalAlignment="Center" Margin="0,4,0,0">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Text="Xem tất cả giao dịch" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource AccentPurpleTextBrush}"/>
-                                    <FontIcon Glyph="&#xE70D;" FontSize="10" Foreground="{ThemeResource AccentPurpleTextBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
+            <!-- Right Activity Panel -->
+            <dashboard:RecentActivityPanelControl x:Name="RightPanelControl"
+                                                  Grid.Row="0" Grid.Column="2"
+                                                  ViewModel="{x:Bind ViewModel}" />
         </Grid>
     </ScrollViewer>
 </Page>
