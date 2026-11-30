@@ -87,6 +87,8 @@ public class FormattersTests
     [DataRow("12345678.9", "12.345.678,9")]
     [DataRow("1234.56", "1.234,56")]
     [DataRow("0.5", "0,5")]
+    [DataRow("0.125", "0,1250")]
+    [DataRow("12.345", "12,3450")]
     [DataRow("-2500.75", "-2.500,75")]
     public void InputNumber_FormatsAndRoundTripsWithTryParseCurrency(string rawAmount, string expectedFormatted)
     {

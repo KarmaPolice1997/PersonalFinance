@@ -20,8 +20,15 @@ public static class Formatters
         return $"{amount.ToString("N0", VndNumberFormat)}đ";
     }
 
-    public static string InputNumber(decimal amount) =>
-        amount.ToString("#,##0.############################", VndNumberFormat);
+    public static string InputNumber(decimal amount)
+    {
+        string formatted = amount.ToString("#,##0.############################", VndNumberFormat);
+        // A single comma followed by 3 digits (e.g. "0,125") is parsed by CurrencyParser as a thousands separator.
+        int comma = formatted.IndexOf(',');
+        return comma >= 0 && !formatted.Contains('.') && formatted.Length - comma - 1 == 3
+            ? formatted + "0"
+            : formatted;
+    }
 
     public static string Percent(decimal value, bool fixedOneDecimal = true) =>
         value.ToString(fixedOneDecimal ? "0.0" : "0.#", CultureInfo.InvariantCulture) + "%";
