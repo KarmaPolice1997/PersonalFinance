@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:controls="using:AtomFinance.WinUI.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:dashboard="using:AtomFinance.WinUI.Views.Dashboard"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
@@ -66,35 +66,37 @@
                 <!-- Row 1: Balance Card + Weekly Activity Chart -->
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="BalanceColumn" Width="300" />
+                        <ColumnDefinition x:Name="BalanceColumn" Width="300" MinWidth="230" MaxWidth="440" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition x:Name="ChartColumn" Width="*" MinWidth="260" />
                     </Grid.ColumnDefinitions>
 
                     <dashboard:BalanceCardControl Grid.Column="0" ViewModel="{x:Bind ViewModel}" />
 
-                    <controls:PaneSplitter x:Name="TopRowVerticalSplitter"
-                                           Grid.Column="1"
-                                           Orientation="Vertical"
-                                           TargetSide="Previous"
-                                           MinTargetSize="230"
-                                           MaxTargetSize="440"
-                                           MinSiblingSize="260"
-                                           DefaultSize="300"
-                                           ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
+                    <Border Grid.Column="1" Width="1" Background="{ThemeResource BorderBrush}" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                    <toolkit:GridSplitter x:Name="TopRowVerticalSplitter"
+                                          Grid.Column="1"
+                                          Width="7"
+                                          ResizeDirection="Columns"
+                                          ResizeBehavior="PreviousAndNext"
+                                          Background="Transparent"
+                                          ManipulationCompleted="OnTopRowSplitterCompleted"
+                                          DoubleTapped="OnTopRowSplitterDoubleTapped"
+                                          ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
 
                     <dashboard:WeeklyActivityChartControl Grid.Column="2" ViewModel="{x:Bind ViewModel}" />
                 </Grid>
 
-                <controls:PaneSplitter x:Name="CenterHorizontalSplitter"
-                                       Grid.Row="2"
-                                       Orientation="Horizontal"
-                                       TargetSide="Previous"
-                                       MinTargetSize="210"
-                                       MaxTargetSize="380"
-                                       MinSiblingSize="180"
-                                       DefaultSize="252"
-                                       ToolTipService.ToolTip="Kéo để chỉnh chiều cao • Double-click để đặt lại"/>
+                <Border Grid.Row="2" Height="1" Background="{ThemeResource BorderBrush}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <toolkit:GridSplitter x:Name="CenterHorizontalSplitter"
+                                      Grid.Row="2"
+                                      Height="7"
+                                      ResizeDirection="Rows"
+                                      ResizeBehavior="PreviousAndNext"
+                                      Background="Transparent"
+                                      ManipulationCompleted="OnCenterHorizontalSplitterCompleted"
+                                      DoubleTapped="OnCenterHorizontalSplitterDoubleTapped"
+                                      ToolTipService.ToolTip="Kéo để chỉnh chiều cao • Double-click để đặt lại"/>
 
                 <!-- Row 2: Member Level & Financial Health Gauge -->
                 <ScrollViewer x:Name="BottomSectionScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
@@ -104,15 +106,16 @@
                 </ScrollViewer>
             </Grid>
 
-            <controls:PaneSplitter x:Name="MainVerticalSplitter"
-                                   Grid.Row="0" Grid.Column="1"
-                                   Orientation="Vertical"
-                                   TargetSide="Next"
-                                   MinTargetSize="280"
-                                   MaxTargetSize="560"
-                                   MinSiblingSize="560"
-                                   DefaultSize="380"
-                                   ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
+            <Border x:Name="MainVerticalDividerLine" Grid.Row="0" Grid.Column="1" Width="1" Background="{ThemeResource BorderBrush}" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+            <toolkit:GridSplitter x:Name="MainVerticalSplitter"
+                                  Grid.Row="0" Grid.Column="1"
+                                  Width="7"
+                                  ResizeDirection="Columns"
+                                  ResizeBehavior="PreviousAndNext"
+                                  Background="Transparent"
+                                  ManipulationCompleted="OnMainVerticalSplitterCompleted"
+                                  DoubleTapped="OnMainVerticalSplitterDoubleTapped"
+                                  ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
 
             <!-- Right Activity Panel -->
             <dashboard:RecentActivityPanelControl x:Name="RightPanelControl"

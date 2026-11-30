@@ -5,8 +5,8 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AtomFinance.WinUI.Models"
-    xmlns:controls="using:AtomFinance.WinUI.Controls"
     xmlns:helpers="using:AtomFinance.WinUI.Helpers"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -78,7 +78,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Filter Segment Buttons -->
-                    <controls:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="8" VerticalAlignment="Center">
+                    <toolkit:WrapPanel Grid.Column="0" HorizontalSpacing="8" VerticalSpacing="8" VerticalAlignment="Center">
                         <Button Command="{x:Bind ViewModel.SetFilterCommand}" CommandParameter="All"
                                 Content="Tất cả" CornerRadius="8" Padding="14,6" FontSize="12" FontWeight="SemiBold"
                                 BorderBrush="{ThemeResource AccentPurpleBrush}" BorderThickness="1"
@@ -99,7 +99,7 @@
                                 BorderBrush="{ThemeResource AccentPurpleBrush}" BorderThickness="1"
                                 Opacity="{x:Bind ViewModel.TransferFilterOpacity, Mode=OneWay}"
                                 Background="{ThemeResource SurfaceHighlightBrush}" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                    </controls:WrapPanel>
+                    </toolkit:WrapPanel>
 
                     <!-- Search Box -->
                     <TextBox Grid.Column="1"
@@ -116,7 +116,7 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <controls:WrapPanel Grid.Column="0" HorizontalSpacing="10" VerticalSpacing="8" VerticalAlignment="Center">
+                    <toolkit:WrapPanel Grid.Column="0" HorizontalSpacing="10" VerticalSpacing="8" VerticalAlignment="Center">
                         <ComboBox ItemsSource="{x:Bind ViewModel.FilterAccounts, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.SelectedAccountFilterIndex, Mode=TwoWay}"
                                   DisplayMemberPath="Name"
@@ -128,7 +128,7 @@
                                   DisplayMemberPath="Name"
                                   MinWidth="210" MaxWidth="260"
                                   CornerRadius="8"/>
-                    </controls:WrapPanel>
+                    </toolkit:WrapPanel>
 
                     <TextBlock Grid.Column="1"
                                Text="{x:Bind ViewModel.FilterSummaryText, Mode=OneWay}"

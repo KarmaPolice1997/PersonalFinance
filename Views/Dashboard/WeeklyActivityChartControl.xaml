@@ -2,7 +2,7 @@
     x:Class="AtomFinance.WinUI.Views.Dashboard.WeeklyActivityChartControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:AtomFinance.WinUI.Controls"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
     xmlns:models="using:AtomFinance.WinUI.Models">
 
     <Grid Padding="28,18,28,16" RowSpacing="10">
@@ -76,7 +76,7 @@
                 <ItemsControl ItemsSource="{x:Bind ViewModel.WeeklyActivities, Mode=OneWay}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <controls:EqualColumnsPanel />
+                            <toolkit:UniformGrid Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -113,7 +113,7 @@
                           ItemsSource="{x:Bind ViewModel.WeeklyActivities, Mode=OneWay}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <controls:EqualColumnsPanel />
+                        <toolkit:UniformGrid Rows="1" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
