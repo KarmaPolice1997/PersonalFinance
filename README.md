@@ -31,7 +31,9 @@ PersonalFinance/
 ├── Program.cs                      # Điểm vào tùy biến chạy VelopackApp trước WinUI 3
 ├── MainWindow.xaml(.cs)            # Shell chính với thanh điều hướng bên trái & Frame
 ├── scripts/
-│   └── pack-velopack.ps1           # Script đóng gói bộ cài đặt Velopack (win-x64) cục bộ
+│   ├── pack-velopack.ps1           # Script đóng gói bộ cài đặt Velopack (win-x64) cục bộ
+│   ├── seed-demo.ps1               # Script PowerShell nạp dữ liệu mẫu qua winsqlite3.dll (không đóng gói vào app)
+│   └── seed-demo.sql               # SQL tạo dữ liệu ví/giao dịch mẫu phục vụ phát triển & demo
 ├── Data/
 │   └── SqliteDatabase.cs           # Microsoft.Data.Sqlite.Core (winsqlite3.dll), CRUD, transaction, Backup/Restore
 ├── Helpers/
@@ -84,8 +86,8 @@ PersonalFinance/
     ├── Directory.Build.props       # Cấu hình dùng chung & liên kết mã nguồn cho kiểm thử
     ├── Shared/
     │   └── TestDatabase.cs         # Tạo và dọn dẹp CSDL tạm cho mỗi test
-    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit (14 tests) cho lớp dữ liệu SQLite & rollback
-    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest (66 tests) cho nghiệp vụ, form, hình học, tương phản WCAG & log
+    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit (16 tests) cho lớp dữ liệu SQLite, rollback & script seed
+    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest (69 tests) cho nghiệp vụ, form, hình học, tương phản WCAG & log
 ```
 
 ---
@@ -101,6 +103,18 @@ dotnet build PersonalFinance.csproj
 
 # Chạy ứng dụng
 dotnet run --project PersonalFinance.csproj
+```
+
+### Dữ liệu khởi tạo & nạp dữ liệu mẫu (Dev / Demo)
+
+Khi cài đặt mới (hoặc chạy lần đầu với CSDL mới), ứng dụng chỉ tạo sẵn 8 danh mục Thu / Chi mặc định (`0đ` số dư, 0 ví, 0 giao dịch) để người dùng cuối bắt đầu sạch sẽ. Script mẫu trong `scripts/` không được đóng gói vào bộ cài đặt Velopack; lập trình viên hoặc sinh viên có thể nạp dữ liệu mẫu khi cần:
+
+```powershell
+# Nạp dữ liệu mẫu cho môi trường phát triển / demo (từ chối nếu CSDL đã có ví/giao dịch, thêm -Reset -Force để thay thế)
+.\scripts\seed-demo.ps1
+
+# Hoặc nạp vào file DB riêng để kiểm thử
+.\scripts\seed-demo.ps1 -DbPath .\demo.db
 ```
 
 ### Chạy kiểm thử
