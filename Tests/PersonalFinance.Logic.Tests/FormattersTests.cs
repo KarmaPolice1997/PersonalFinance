@@ -8,10 +8,31 @@ namespace PersonalFinance.Logic.Tests;
 public class FormattersTests
 {
     [TestMethod]
-    public void Currency_FormatsVndAndUsd()
+    [DataRow("en-US")]
+    [DataRow("vi-VN")]
+    public void Currency_Compact_Percent_And_InputNumber_AreCultureIndependent(string cultureName)
     {
-        Assert.AreEqual("1,500,000 đ", Formatters.Currency(1_500_000m));
-        Assert.AreEqual("$1,250.50", Formatters.Currency(1_250.5m, "USD"));
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            var culture = CultureInfo.CreateSpecificCulture(cultureName);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
+
+            Assert.AreEqual("15.000.000đ", Formatters.Currency(15_000_000m));
+            Assert.AreEqual("1.500.000đ", Formatters.Currency(1_500_000m));
+            Assert.AreEqual("$1,250.50", Formatters.Currency(1_250.5m, "USD"));
+            Assert.AreEqual("5.02M", Formatters.CompactCurrency(5_020_000m));
+            Assert.AreEqual("13.7%", Formatters.Percent(13.7m));
+            Assert.AreEqual("15.000.000", Formatters.InputNumber(15_000_000m));
+            Assert.AreEqual("12.345.678,9", Formatters.InputNumber(12_345_678.9m));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
     }
 
     [TestMethod]

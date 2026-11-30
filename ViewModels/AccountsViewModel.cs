@@ -12,7 +12,7 @@ public partial class AccountsViewModel : ViewModelBase
     private readonly IDialogService _dialogService;
 
     [ObservableProperty]
-    public partial string TotalAssetsText { get; set; } = "0 đ";
+    public partial string TotalAssetsText { get; set; } = "0đ";
 
     public ObservableCollection<AccountItem> Accounts { get; } = new();
 

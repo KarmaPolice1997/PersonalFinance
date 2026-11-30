@@ -34,7 +34,7 @@ public static class DashboardSummaryBuilder
             decimal netRate = (monthlyIncome - monthlyExpense) / monthlyIncome * 100m;
             bool isPositive = netRate >= 0;
             string prefix = isPositive ? "+" : string.Empty;
-            growthText = $"{prefix}{netRate:0.0}% tháng này";
+            growthText = $"{prefix}{Formatters.Percent(netRate)} tháng này";
             growthGlyph = isPositive ? "\uE70E" : "\uE70D";
             growthTone = isPositive ? Tone.Positive : Tone.Negative;
         }
@@ -46,7 +46,7 @@ public static class DashboardSummaryBuilder
         }
         else
         {
-            growthText = "0.0% tháng này";
+            growthText = $"{Formatters.Percent(0m)} tháng này";
             growthGlyph = "\uE70E";
             growthTone = Tone.Positive;
         }
@@ -68,15 +68,17 @@ public static class DashboardSummaryBuilder
         string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
         var (insightTone, insightGlyph) = DisplayHelpers.GetBudgetInsightVisual(remaining, ratio);
 
+        string ratioPercentText = Formatters.Percent((decimal)(ratio * 100), fixedOneDecimal: false);
+
         return new MonthlySummaryDisplay(
             TotalBalanceText: Formatters.Currency(summary.TotalAssets),
             GrowthText: growthText,
             GrowthGlyph: growthGlyph,
             GrowthTone: growthTone,
-            SpentAmountText: Formatters.CompactCurrency(monthlyExpense) + " đ",
-            SpentTargetText: "/ " + Formatters.CompactCurrency(monthlyTarget) + " đ",
-            MemberLevel: $"{levelLabel} ({ratio * 100:0.#}%)",
-            BudgetInsightText: $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
+            SpentAmountText: Formatters.CompactCurrency(monthlyExpense) + "đ",
+            SpentTargetText: "/ " + Formatters.CompactCurrency(monthlyTarget) + "đ",
+            MemberLevel: $"{levelLabel} ({ratioPercentText})",
+            BudgetInsightText: $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratioPercentText}). {budgetDetail}",
             BudgetInsightGlyph: insightGlyph,
             BudgetInsightTone: insightTone,
             LimitPercentage: Math.Min(100, Math.Max(0, ratio * 100)),
@@ -201,12 +203,13 @@ public static class NotificationBuilder
 
         decimal remaining = monthlyTarget - monthlyExpense;
         string budgetDetail = DashboardSummaryBuilder.BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
+        string ratioPercentText = Formatters.Percent((decimal)(ratio * 100), fixedOneDecimal: false);
 
         if (ratio >= 0.85)
         {
             notifications.Add(new NotificationItem(
                 remaining < 0m ? "Cảnh báo vượt hạn mức chi tiêu" : "Cảnh báo hạn mức chi tiêu",
-                $"Bạn đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
+                $"Bạn đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratioPercentText}). {budgetDetail}",
                 "Tháng này",
                 "\uE7BA",
                 Tone.Negative));
@@ -215,7 +218,7 @@ public static class NotificationBuilder
         {
             notifications.Add(new NotificationItem(
                 "Ngân sách trong tầm kiểm soát",
-                $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
+                $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratioPercentText}). {budgetDetail}",
                 "Tháng này",
                 "\uE73E",
                 Tone.Positive));

@@ -14,17 +14,26 @@ public class DashboardBuildersTests
             new FinancialSummary { TotalAssets = 50_000_000m, TotalIncome = 10_000_000m, TotalExpense = 4_000_000m },
             15_000_000m);
         Assert.AreEqual("+60.0% tháng này", positive.GrowthText);
+        Assert.AreEqual("50.000.000đ", positive.TotalBalanceText);
+        Assert.AreEqual("4Mđ", positive.SpentAmountText);
+        Assert.AreEqual("/ 15Mđ", positive.SpentTargetText);
         Assert.AreEqual(Tone.Positive, positive.GrowthTone);
         Assert.AreEqual(Tone.Positive, positive.BudgetInsightTone);
         Assert.IsTrue(positive.MemberLevel.StartsWith("Chi tiêu hợp lý"));
 
         var expenseOnly = DashboardSummaryBuilder.Build(
+            new FinancialSummary { TotalAssets = 10_000_000m, TotalIncome = 0m, TotalExpense = 5_020_000m },
+            10_000_000m);
+        Assert.AreEqual("-5.02M tháng này", expenseOnly.GrowthText);
+        Assert.AreEqual("5.02Mđ", expenseOnly.SpentAmountText);
+        Assert.AreEqual(Tone.Negative, expenseOnly.GrowthTone);
+        Assert.IsTrue(expenseOnly.MemberLevel.StartsWith("Chi tiêu hợp lý"));
+
+        var nearLimit = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 10_000_000m, TotalIncome = 0m, TotalExpense = 9_500_000m },
             10_000_000m);
-        Assert.AreEqual("-9.5M tháng này", expenseOnly.GrowthText);
-        Assert.AreEqual(Tone.Negative, expenseOnly.GrowthTone);
-        Assert.AreEqual(Tone.Negative, expenseOnly.BudgetInsightTone);
-        Assert.IsTrue(expenseOnly.MemberLevel.StartsWith("Sắp chạm hạn mức"));
+        Assert.AreEqual(Tone.Negative, nearLimit.BudgetInsightTone);
+        Assert.IsTrue(nearLimit.MemberLevel.StartsWith("Sắp chạm hạn mức"));
 
         var zero = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 0m, TotalIncome = 0m, TotalExpense = 0m },

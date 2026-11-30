@@ -21,7 +21,7 @@
 
         <TextBox x:Name="AmountBox"
                  Header="Số tiền (VND)"
-                 PlaceholderText="Ví dụ: 50,000"/>
+                 PlaceholderText="Ví dụ: 50.000"/>
 
         <ComboBox x:Name="CategoryCombo"
                   Header="Danh mục"

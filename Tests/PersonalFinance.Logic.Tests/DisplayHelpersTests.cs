@@ -12,19 +12,19 @@ public class DisplayHelpersTests
     {
         var income = DisplayHelpers.GetTransactionVisual(TransactionType.Income, 1_000_000m);
         Assert.AreEqual("+", income.Sign);
-        Assert.AreEqual("+1,000,000 đ", income.AmountText);
+        Assert.AreEqual("+1.000.000đ", income.AmountText);
         Assert.AreEqual("\uE73E", income.Glyph);
         Assert.AreEqual(Tone.Positive, income.Tone);
 
         var expense = DisplayHelpers.GetTransactionVisual(TransactionType.Expense, 250_000m);
         Assert.AreEqual("-", expense.Sign);
-        Assert.AreEqual("-250,000 đ", expense.AmountText);
+        Assert.AreEqual("-250.000đ", expense.AmountText);
         Assert.AreEqual("\uE719", expense.Glyph);
         Assert.AreEqual(Tone.Negative, expense.Tone);
 
         var transfer = DisplayHelpers.GetTransactionVisual(TransactionType.Transfer, 500_000m);
         Assert.AreEqual(string.Empty, transfer.Sign);
-        Assert.AreEqual("500,000 đ", transfer.AmountText);
+        Assert.AreEqual("500.000đ", transfer.AmountText);
         Assert.AreEqual("\uE8AB", transfer.Glyph);
         Assert.AreEqual(Tone.Info, transfer.Tone);
     }

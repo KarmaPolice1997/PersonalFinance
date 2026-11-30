@@ -15,7 +15,7 @@
 
         <TextBox x:Name="BudgetBox"
                  Header="Hạn mức chi tiêu tháng (VND)"
-                 PlaceholderText="Ví dụ: 15,000,000"/>
+                 PlaceholderText="Ví dụ: 15.000.000"/>
 
         <TextBlock x:Name="ErrorText"
                    Foreground="{ThemeResource AccentRedTextBrush}"

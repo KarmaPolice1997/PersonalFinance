@@ -1,3 +1,5 @@
+using AtomFinance.WinUI.Helpers;
+
 namespace AtomFinance.WinUI.Models;
 
 public class Account
@@ -12,5 +14,5 @@ public class Account
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public bool IsActive { get; set; } = true;
 
-    public override string ToString() => $"{Name} ({CurrentBalance:N0} {Currency})";
+    public override string ToString() => $"{Name} ({Formatters.Currency(CurrentBalance, Currency)})";
 }

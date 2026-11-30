@@ -21,7 +21,7 @@ public partial class DashboardViewModel : ViewModelBase
 
     private readonly IDialogService _dialogService;
     private readonly ShellViewModel _shellViewModel;
-    private string _defaultChartTooltipText = "0 đ";
+    private string _defaultChartTooltipText = "0đ";
     private double _currentPlotHeight = 116;
 
     public event EventHandler? WeeklyActivityUpdated;
@@ -31,18 +31,18 @@ public partial class DashboardViewModel : ViewModelBase
     public double BalanceCardWidth { get; private set; } = DefaultBalanceCardWidth;
     public double TopSectionHeight { get; private set; } = DefaultTopSectionHeight;
 
-    [ObservableProperty] public partial string TotalBalanceText { get; set; } = "0 đ";
+    [ObservableProperty] public partial string TotalBalanceText { get; set; } = "0đ";
     [ObservableProperty] public partial string GrowthText { get; set; } = "+0.0%";
     [ObservableProperty] public partial string GrowthGlyph { get; set; } = "\uE70E";
     [ObservableProperty] public partial Tone GrowthTone { get; set; } = Tone.Positive;
-    [ObservableProperty] public partial string SpentAmountText { get; set; } = "0 đ";
-    [ObservableProperty] public partial string SpentTargetText { get; set; } = "/ 15,000,000 đ";
+    [ObservableProperty] public partial string SpentAmountText { get; set; } = "0đ";
+    [ObservableProperty] public partial string SpentTargetText { get; set; } = "/ 15.000.000đ";
     [ObservableProperty] public partial string MemberLevel { get; set; } = "Mới bắt đầu";
     [ObservableProperty] public partial string BudgetInsightText { get; set; } = string.Empty;
     [ObservableProperty] public partial string BudgetInsightGlyph { get; set; } = "\uE73E";
     [ObservableProperty] public partial Tone BudgetInsightTone { get; set; } = Tone.Positive;
     [ObservableProperty] public partial double LimitPercentage { get; set; } = 0;
-    [ObservableProperty] public partial string ChartTooltipText { get; set; } = "0 đ";
+    [ObservableProperty] public partial string ChartTooltipText { get; set; } = "0đ";
     [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
     [ObservableProperty] public partial Visibility UnreadBadgeVisibility { get; set; } = Visibility.Collapsed;
 
