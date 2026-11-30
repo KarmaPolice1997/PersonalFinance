@@ -21,7 +21,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\Data\SqliteDatabase.cs" Link="App\Data\SqliteDatabase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Services\IFinanceService.cs" Link="App\Services\IFinanceService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Services\FinanceService.cs" Link="App\Services\FinanceService.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\CurrencyParser.cs" Link="App\Helpers\CurrencyParser.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DashboardLayout.cs" Link="App\Helpers\DashboardLayout.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogForms.cs" Link="App\Helpers\DialogForms.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogGate.cs" Link="App\Helpers\DialogGate.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>

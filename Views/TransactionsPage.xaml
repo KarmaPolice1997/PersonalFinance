@@ -206,8 +206,8 @@
 
                                 <!-- Edit Button -->
                                 <Button Grid.Column="3"
-                                        Click="OnEditClicked"
-                                        Tag="{x:Bind Id}"
+                                        Command="{x:Bind EditCommand}"
+                                        CommandParameter="{x:Bind Id}"
                                         Background="Transparent" BorderThickness="0"
                                         Padding="6" VerticalAlignment="Center"
                                         ToolTipService.ToolTip="Sửa giao dịch">
@@ -216,8 +216,8 @@
 
                                 <!-- Delete Button -->
                                 <Button Grid.Column="4"
-                                        Click="OnDeleteClicked"
-                                        Tag="{x:Bind Id}"
+                                        Command="{x:Bind DeleteCommand}"
+                                        CommandParameter="{x:Bind Id}"
                                         Background="Transparent" BorderThickness="0"
                                         Padding="6" VerticalAlignment="Center"
                                         ToolTipService.ToolTip="Xóa giao dịch">

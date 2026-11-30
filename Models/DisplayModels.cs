@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Media;
@@ -13,7 +14,9 @@ public record TransactionItem(
     Brush AmountBrush,
     Brush BadgeBgBrush,
     string Glyph,
-    Transaction RawTransaction
+    Transaction RawTransaction,
+    ICommand? EditCommand = null,
+    ICommand? DeleteCommand = null
 );
 
 public record AccountItem(
@@ -22,7 +25,9 @@ public record AccountItem(
     string BalanceText,
     string Description,
     string TypeName,
-    Account RawAccount
+    Account RawAccount,
+    ICommand? EditCommand = null,
+    ICommand? DeleteCommand = null
 );
 
 public partial class DailyActivityItem : ObservableObject

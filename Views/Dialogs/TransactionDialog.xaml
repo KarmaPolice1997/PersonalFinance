@@ -1,0 +1,49 @@
+<ContentDialog
+    x:Class="AtomFinance.WinUI.Views.Dialogs.TransactionDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    CloseButtonText="Hủy"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnPrimaryButtonClick">
+    <StackPanel Spacing="12" Width="360">
+        <ComboBox x:Name="TypeCombo"
+                  Header="Loại giao dịch"
+                  HorizontalAlignment="Stretch"
+                  SelectionChanged="OnTypeSelectionChanged">
+            <x:String>Chi tiêu (Expense)</x:String>
+            <x:String>Thu nhập (Income)</x:String>
+            <x:String>Chuyển khoản (Transfer)</x:String>
+        </ComboBox>
+
+        <CalendarDatePicker x:Name="DatePicker"
+                            Header="Ngày giao dịch"
+                            HorizontalAlignment="Stretch"/>
+
+        <TextBox x:Name="AmountBox"
+                 Header="Số tiền (VND)"
+                 PlaceholderText="Ví dụ: 50,000"/>
+
+        <ComboBox x:Name="CategoryCombo"
+                  Header="Danh mục"
+                  HorizontalAlignment="Stretch"/>
+
+        <ComboBox x:Name="SourceAccountCombo"
+                  Header="Tài khoản nguồn"
+                  HorizontalAlignment="Stretch"/>
+
+        <ComboBox x:Name="DestAccountCombo"
+                  Header="Tài khoản đích"
+                  HorizontalAlignment="Stretch"
+                  Visibility="Collapsed"/>
+
+        <TextBox x:Name="NoteBox"
+                 Header="Ghi chú"
+                 PlaceholderText="Ăn uống, lương, tiền điện..."/>
+
+        <TextBlock x:Name="ErrorText"
+                   Foreground="{ThemeResource AccentRedBrush}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed"/>
+    </StackPanel>
+</ContentDialog>

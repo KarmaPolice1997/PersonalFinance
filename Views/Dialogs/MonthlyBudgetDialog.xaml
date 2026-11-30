@@ -1,0 +1,26 @@
+<ContentDialog
+    x:Class="AtomFinance.WinUI.Views.Dialogs.MonthlyBudgetDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Thiết lập hạn mức chi tiêu tháng"
+    PrimaryButtonText="Lưu hạn mức"
+    CloseButtonText="Hủy"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnPrimaryButtonClick">
+    <StackPanel Spacing="12" Width="340">
+        <TextBlock Text="Dùng để theo dõi tiến độ chi tiêu tháng và cảnh báo ngân sách trên trang Tổng quan."
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Opacity="0.75"/>
+
+        <TextBox x:Name="BudgetBox"
+                 Header="Hạn mức chi tiêu tháng (VND)"
+                 PlaceholderText="Ví dụ: 15,000,000"/>
+
+        <TextBlock x:Name="ErrorText"
+                   Foreground="{ThemeResource AccentRedBrush}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed"/>
+    </StackPanel>
+</ContentDialog>

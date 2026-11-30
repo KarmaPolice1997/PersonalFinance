@@ -87,7 +87,9 @@ public partial class AccountsViewModel : ViewModelBase
                 Formatters.Currency(acc.CurrentBalance, acc.Currency),
                 string.IsNullOrWhiteSpace(acc.Description) ? acc.Type.ToString() : acc.Description,
                 acc.Type.ToString(),
-                acc
+                acc,
+                EditAccountCommand,
+                DeleteAccountCommand
             ));
         }
 

@@ -271,7 +271,9 @@ public partial class TransactionsViewModel : ViewModelBase
                 amountBrush,
                 badgeBgBrush,
                 glyph,
-                t
+                t,
+                EditTransactionCommand,
+                DeleteTransactionCommand
             ));
         }
 

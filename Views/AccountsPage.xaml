@@ -84,15 +84,15 @@
                                                MaxLines="1" TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
-                                        <Button Click="OnEditClicked"
-                                                Tag="{x:Bind Id}"
+                                        <Button Command="{x:Bind EditCommand}"
+                                                CommandParameter="{x:Bind Id}"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="4"
                                                 ToolTipService.ToolTip="Sửa tài khoản">
                                             <FontIcon Glyph="&#xE70F;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         </Button>
-                                        <Button Click="OnDeleteClicked"
-                                                Tag="{x:Bind Id}"
+                                        <Button Command="{x:Bind DeleteCommand}"
+                                                CommandParameter="{x:Bind Id}"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="4"
                                                 ToolTipService.ToolTip="Xóa thẻ / tài khoản">

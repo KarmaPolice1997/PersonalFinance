@@ -1,4 +1,3 @@
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using AtomFinance.WinUI.ViewModels;
@@ -15,21 +14,5 @@ public sealed partial class AccountsPage : Page
         NavigationCacheMode = NavigationCacheMode.Required;
 
         ViewModel = App.Services.CreateAccountsViewModel();
-    }
-
-    private async void OnEditClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string id)
-        {
-            await ViewModel.EditAccountAsync(id);
-        }
-    }
-
-    private async void OnDeleteClicked(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button btn && btn.Tag is string id)
-        {
-            await ViewModel.DeleteAccountAsync(id);
-        }
     }
 }
