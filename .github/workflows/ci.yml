@@ -1,0 +1,28 @@
+name: CI Build & Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Run unit tests
+        run: dotnet test PersonalFinance.slnx
+
+      - name: Build WinUI app (x64)
+        run: dotnet build PersonalFinance.csproj -p:Platform=x64
