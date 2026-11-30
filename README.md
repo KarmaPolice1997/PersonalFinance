@@ -8,12 +8,12 @@
 
 * **Giao diện WinUI 3 hiện đại (Mica Backdrop):** Hỗ trợ 3 chế độ hiển thị **Theo hệ thống Windows / Sáng (Light) / Tối (Dark)**, chuyển trang tức thì không giật lag và đồng bộ theme trên cả `ContentDialog`.
 * **Biểu đồ tương tác 7 ngày & Đồng hồ ngân sách động:** Biểu đồ đường cong Cubic Bézier kết hợp cột chi tiêu 7 ngày gần nhất, hiển thị chi tiết khi rê chuột và đồng hồ bán nguyệt phản ánh tỷ lệ chi tiêu so với hạn mức tháng.
-* **Bố cục chia khung linh hoạt (`PaneSplitter`):** Kéo thả để thay đổi kích thước bảng phải, thẻ số dư và khu vực biểu đồ; double-click để đặt lại và tự động lưu cấu hình vào SQLite.
-* **Quản lý đầy đủ Thu / Chi / Chuyển khoản / Ví / Danh mục:**
+* **Bố cục chia khung linh hoạt (`CommunityToolkit.WinUI` `GridSplitter` / `WrapPanel` / `UniformGrid`):** Kéo thả để thay đổi kích thước bảng phải, thẻ số dư và khu vực biểu đồ; double-click để đặt lại và tự động lưu cấu hình vào SQLite.
+* **Quản lý đầy đủ Thu / Chi / Chuyển khoản / Ví / Danh mục & Định dạng số Việt Nam:**
   * Thêm, sửa, xóa giao dịch kèm chọn ngày (`CalendarDatePicker`).
-  * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa.
+  * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa có debounce.
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
-  * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan.
+  * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan; hiển thị đồng nhất định dạng tiền tệ Việt Nam (`15.000.000đ`, `5.02Mđ`, `13.7%`) bất kể Region Windows.
 * **Động cơ SQLite (`Microsoft.Data.Sqlite.Core` trên `winsqlite3.dll`):** Sử dụng các câu lệnh tham số hóa, tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db` với 0 phụ thuộc native đóng gói kèm.
 * **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng/cột trước khi phục hồi.
 * **Kiến trúc sạch, dễ kiểm thử & đạt chuẩn tương phản WCAG AA:** Tất cả nghiệp vụ, kiểm tra form dialog, hình học biểu đồ và ánh xạ ngữ nghĩa `Tone` nằm trong các lớp C# thuần tách biệt khỏi WinUI; log lỗi tự động xoay vòng khi vượt 1 MB (`error.log.old`).
@@ -24,16 +24,14 @@
 
 ```text
 PersonalFinance/
-├── .github/workflows/release.yml   # GitHub Actions đóng gói & phát hành Velopack khi gắn tag v*
+├── .github/workflows/
+│   ├── ci.yml                      # GitHub Actions chạy test và build x64 khi push / pull_request
+│   └── release.yml                 # GitHub Actions đóng gói & phát hành Velopack khi gắn tag v* (hỗ trợ --pre)
 ├── App.xaml / App.xaml.cs          # Khởi tạo ứng dụng, AppServices và MainWindow
 ├── Program.cs                      # Điểm vào tùy biến chạy VelopackApp trước WinUI 3
 ├── MainWindow.xaml(.cs)            # Shell chính với thanh điều hướng bên trái & Frame
 ├── scripts/
 │   └── pack-velopack.ps1           # Script đóng gói bộ cài đặt Velopack (win-x64) cục bộ
-├── Controls/
-│   ├── EqualColumnsPanel.cs        # Panel chia cột đều cho biểu đồ 7 ngày
-│   ├── PaneSplitter.cs             # Thanh chia khung kéo thả + lưu kích thước
-│   └── WrapPanel.cs                # Panel tự động xuống dòng cho danh sách thẻ/ví
 ├── Data/
 │   └── SqliteDatabase.cs           # Microsoft.Data.Sqlite.Core (winsqlite3.dll), CRUD, transaction, Backup/Restore
 ├── Helpers/
@@ -45,7 +43,8 @@ PersonalFinance/
 │   ├── DialogGate.cs               # Đảm bảo mỗi lần chỉ mở một hộp thoại
 │   ├── DisplayHelpers.cs           # Ánh xạ hiển thị giao dịch, ngân sách & loại tài khoản tiếng Việt
 │   ├── ErrorLog.cs                 # Ghi log lỗi có giới hạn kích thước & xoay vòng (.old)
-│   ├── Formatters.cs               # Định dạng tiền tệ VND/USD, số rút gọn, ngày tương đối (WinUI-free)
+│   ├── Formatters.cs               # Định dạng tiền tệ VND/USD độc lập Region, số nhập liệu & phần trăm (WinUI-free)
+│   ├── ThemeBrushes.cs             # Tra cứu Brush theo ActualTheme trên toàn bộ MergedDictionaries
 │   └── ToneStyle.cs                # Attached properties ánh xạ Tone sang Brush theo theme Live
 ├── Models/
 │   ├── Account.cs                  # Thực thể Ví & Tài khoản
@@ -65,7 +64,8 @@ PersonalFinance/
 │   ├── ThemeService.cs             # Quản lý và lưu trữ chế độ giao diện
 │   └── UpdateService.cs            # Kiểm tra và áp dụng cập nhật qua GitHub Releases (Velopack)
 ├── Themes/
-│   └── Colors.xaml                 # Bảng màu Dark (Default) & Light đạt chuẩn tương phản >= 4.5:1
+│   ├── Colors.xaml                 # Bảng màu Dark (Default) & Light đạt chuẩn tương phản >= 4.5:1
+│   └── Styles.xaml                 # Style dùng chung cho thẻ, nút hành động và tiêu đề trang
 ├── ViewModels/
 │   ├── ViewModelBase.cs            # Tự động đồng bộ dữ liệu qua DataChanged & DispatcherQueue
 │   ├── ShellViewModel.cs           # Điều hướng trang & tìm kiếm chuyển tiếp
@@ -84,8 +84,8 @@ PersonalFinance/
     ├── Directory.Build.props       # Cấu hình dùng chung & liên kết mã nguồn cho kiểm thử
     ├── Shared/
     │   └── TestDatabase.cs         # Tạo và dọn dẹp CSDL tạm cho mỗi test
-    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit (13 tests) cho lớp dữ liệu SQLite
-    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest (59 tests) cho nghiệp vụ, form, hình học, tương phản WCAG & log
+    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit (14 tests) cho lớp dữ liệu SQLite & rollback
+    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest (66 tests) cho nghiệp vụ, form, hình học, tương phản WCAG & log
 ```
 
 ---
