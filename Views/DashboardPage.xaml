@@ -55,6 +55,7 @@
                                     BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="8,5"
+                                    AutomationProperties.Name="Khôi phục bố cục mặc định"
                                     ToolTipService.ToolTip="Khôi phục bố cục mặc định (hoặc double-click vào đường chia khung)">
                                 <FontIcon Glyph="&#xE72C;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                             </Button>

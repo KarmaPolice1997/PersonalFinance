@@ -15,7 +15,8 @@
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
   * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan.
 * **Động cơ SQLite (`Microsoft.Data.Sqlite.Core` trên `winsqlite3.dll`):** Sử dụng các câu lệnh tham số hóa, tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db` với 0 phụ thuộc native đóng gói kèm.
-* **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng trước khi phục hồi.
+* **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng/cột trước khi phục hồi.
+* **Kiến trúc sạch, dễ kiểm thử & đạt chuẩn tương phản WCAG AA:** Tất cả nghiệp vụ, kiểm tra form dialog, hình học biểu đồ và ánh xạ ngữ nghĩa `Tone` nằm trong các lớp C# thuần tách biệt khỏi WinUI; log lỗi tự động xoay vòng khi vượt 1 MB (`error.log.old`).
 
 ---
 
@@ -24,7 +25,7 @@
 ```text
 PersonalFinance/
 ├── .github/workflows/release.yml   # GitHub Actions đóng gói & phát hành Velopack khi gắn tag v*
-├── App.xaml / App.xaml.cs          # Khởi tạo ứng dụng, services và MainWindow
+├── App.xaml / App.xaml.cs          # Khởi tạo ứng dụng, AppServices và MainWindow
 ├── Program.cs                      # Điểm vào tùy biến chạy VelopackApp trước WinUI 3
 ├── MainWindow.xaml(.cs)            # Shell chính với thanh điều hướng bên trái & Frame
 ├── scripts/
@@ -36,35 +37,46 @@ PersonalFinance/
 ├── Data/
 │   └── SqliteDatabase.cs           # Microsoft.Data.Sqlite.Core (winsqlite3.dll), CRUD, transaction, Backup/Restore
 ├── Helpers/
+│   ├── ChartGeometry.cs            # Tính toán điểm spline Bézier & cung tròn đồng hồ (WinUI-free)
+│   ├── CurrencyParser.cs           # Phân tích chuỗi tiền tệ VND/USD linh hoạt
+│   ├── DashboardBuilders.cs        # Xây dựng số liệu tổng quan, chuỗi 7 ngày & thông báo
 │   ├── DashboardLayout.cs          # Tính toán bố cục Wide / Compact cho trang Tổng quan
+│   ├── DialogForms.cs              # Xác thực dữ liệu 4 hộp thoại (Transaction/Account/Category/Budget)
 │   ├── DialogGate.cs               # Đảm bảo mỗi lần chỉ mở một hộp thoại
-│   ├── ErrorLog.cs                 # Ghi log lỗi ra %LocalAppData%\AtomFinance\logs\error.log
-│   └── Formatters.cs               # Định dạng tiền tệ VND/USD, ngày tương đối, phân tích số tiền
+│   ├── DisplayHelpers.cs           # Ánh xạ hiển thị giao dịch, ngân sách & loại tài khoản tiếng Việt
+│   ├── ErrorLog.cs                 # Ghi log lỗi có giới hạn kích thước & xoay vòng (.old)
+│   ├── Formatters.cs               # Định dạng tiền tệ VND/USD, số rút gọn, ngày tương đối (WinUI-free)
+│   └── ToneStyle.cs                # Attached properties ánh xạ Tone sang Brush theo theme Live
 ├── Models/
 │   ├── Account.cs                  # Thực thể Ví & Tài khoản
 │   ├── Category.cs                 # Thực thể Danh mục Thu/Chi
 │   ├── Transaction.cs              # Thực thể Giao dịch tài chính
 │   ├── FinancialSummary.cs         # Tổng hợp tài sản, thu nhập, chi tiêu
-│   ├── DisplayModels.cs            # Model hiển thị UI (TransactionItem, AccountItem...)
+│   ├── NotificationItem.cs         # Model thông báo trên Dashboard (WinUI-free)
+│   ├── Tone.cs                     # Enum ngữ nghĩa màu sắc (Positive, Negative, Info, Warning, Neutral)
+│   ├── DisplayModels.cs            # Model hiển thị UI gắn ICommand (TransactionItem, AccountItem...)
 │   └── Enums.cs                    # TransactionType, AccountType
 ├── Services/
+│   ├── AppServices.cs              # Composition root (DI) và quản lý vòng đời tài nguyên
 │   ├── IFinanceService.cs          # Interface nghiệp vụ tài chính
 │   ├── FinanceService.cs           # Xử lý nghiệp vụ, lọc, thống kê & sự kiện DataChanged
 │   ├── IDialogService.cs           # Interface hộp thoại & FilePicker
-│   ├── DialogService.cs            # ContentDialog (Giao dịch, Ví, Danh mục, Hạn mức) & Picker
+│   ├── DialogService.cs            # Điều phối 4 XAML ContentDialog qua DialogGate & FilePicker
 │   ├── ThemeService.cs             # Quản lý và lưu trữ chế độ giao diện
 │   └── UpdateService.cs            # Kiểm tra và áp dụng cập nhật qua GitHub Releases (Velopack)
 ├── Themes/
-│   └── Colors.xaml                 # Bảng màu Dark (Default) & Light
+│   └── Colors.xaml                 # Bảng màu Dark (Default) & Light đạt chuẩn tương phản >= 4.5:1
 ├── ViewModels/
 │   ├── ViewModelBase.cs            # Tự động đồng bộ dữ liệu qua DataChanged & DispatcherQueue
 │   ├── ShellViewModel.cs           # Điều hướng trang & tìm kiếm chuyển tiếp
-│   ├── DashboardViewModel.cs       # Số liệu tổng quan, biểu đồ 7 ngày, hạn mức tháng, thông báo & bố cục
+│   ├── DashboardViewModel.cs       # Trạng thái trang Tổng quan & lưu cấu hình khung chia
 │   ├── TransactionsViewModel.cs    # Sổ giao dịch, bộ lọc & CRUD giao dịch
 │   ├── AccountsViewModel.cs        # Quản lý ví / thẻ & tổng tài sản
 │   └── SettingsViewModel.cs        # Giao diện, cập nhật & sao lưu/phục hồi CSDL
 ├── Views/
-│   ├── DashboardPage.xaml(.cs)     # Trang Tổng quan
+│   ├── DashboardPage.xaml(.cs)     # Trang Tổng quan (bố cục khung & chia panel)
+│   ├── Dashboard/                  # Các UserControl con (BalanceCard, WeeklyActivityChart, BudgetGaugeCard, RecentActivityPanel)
+│   ├── Dialogs/                    # Các ContentDialog XAML (Transaction, Account, Categories, MonthlyBudget)
 │   ├── TransactionsPage.xaml(.cs)  # Trang Sổ giao dịch (ListView ảo hóa)
 │   ├── AccountsPage.xaml(.cs)      # Trang Ví & Tài khoản
 │   └── SettingsPage.xaml(.cs)      # Trang Cài đặt & Dữ liệu
@@ -72,8 +84,8 @@ PersonalFinance/
     ├── Directory.Build.props       # Cấu hình dùng chung & liên kết mã nguồn cho kiểm thử
     ├── Shared/
     │   └── TestDatabase.cs         # Tạo và dọn dẹp CSDL tạm cho mỗi test
-    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit cho lớp dữ liệu SQLite
-    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest cho nghiệp vụ ngân sách & bố cục
+    ├── PersonalFinance.Data.Tests/ # Kiểm thử xUnit (13 tests) cho lớp dữ liệu SQLite
+    └── PersonalFinance.Logic.Tests/# Kiểm thử MSTest (59 tests) cho nghiệp vụ, form, hình học, tương phản WCAG & log
 ```
 
 ---

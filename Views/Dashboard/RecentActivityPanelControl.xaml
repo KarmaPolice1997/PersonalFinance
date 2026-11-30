@@ -36,6 +36,7 @@
                         CornerRadius="10"
                         Width="40" Height="38"
                         Padding="0"
+                        AutomationProperties.Name="Thông báo tài chính"
                         ToolTipService.ToolTip="Thông báo tài chính">
                     <Grid>
                         <FontIcon Glyph="&#xEA8F;" FontSize="16" Foreground="{ThemeResource TextPrimaryBrush}"
@@ -156,6 +157,7 @@
                                     Command="{x:Bind ViewModel.EditMonthlyBudgetCommand, Mode=OneWay}"
                                     Background="Transparent" BorderThickness="0"
                                     Padding="6" CornerRadius="6"
+                                    AutomationProperties.Name="Chỉnh hạn mức chi tiêu tháng"
                                     ToolTipService.ToolTip="Chỉnh hạn mức chi tiêu tháng">
                                 <FontIcon Glyph="&#xE70F;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                             </Button>

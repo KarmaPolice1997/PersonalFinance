@@ -211,6 +211,7 @@
                                         CommandParameter="{x:Bind Id}"
                                         Background="Transparent" BorderThickness="0"
                                         Padding="6" VerticalAlignment="Center"
+                                        AutomationProperties.Name="Sửa giao dịch"
                                         ToolTipService.ToolTip="Sửa giao dịch">
                                     <FontIcon Glyph="&#xE70F;" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                 </Button>
@@ -221,6 +222,7 @@
                                         CommandParameter="{x:Bind Id}"
                                         Background="Transparent" BorderThickness="0"
                                         Padding="6" VerticalAlignment="Center"
+                                        AutomationProperties.Name="Xóa giao dịch"
                                         ToolTipService.ToolTip="Xóa giao dịch">
                                     <FontIcon Glyph="&#xE74D;" FontSize="13" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                 </Button>

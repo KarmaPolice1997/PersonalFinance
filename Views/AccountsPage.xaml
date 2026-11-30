@@ -88,6 +88,7 @@
                                                 CommandParameter="{x:Bind Id}"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="4"
+                                                AutomationProperties.Name="Sửa tài khoản"
                                                 ToolTipService.ToolTip="Sửa tài khoản">
                                             <FontIcon Glyph="&#xE70F;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         </Button>
@@ -95,6 +96,7 @@
                                                 CommandParameter="{x:Bind Id}"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="4"
+                                                AutomationProperties.Name="Xóa tài khoản"
                                                 ToolTipService.ToolTip="Xóa thẻ / tài khoản">
                                             <FontIcon Glyph="&#xE74D;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         </Button>

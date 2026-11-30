@@ -55,7 +55,8 @@
                     </Grid.RowDefinitions>
 
                     <!-- Atom Logo -->
-                    <Button Grid.Row="0" x:Name="LogoBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Center" Padding="0">
+                    <Button Grid.Row="0" x:Name="LogoBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Center" Padding="0"
+                            AutomationProperties.Name="Atom Finance — Tổng quan">
                         <StackPanel Spacing="6" HorizontalAlignment="Center">
                             <Grid Width="42" Height="32">
                                 <Ellipse Width="24" Height="24" Fill="{ThemeResource TextPrimaryBrush}"/>
@@ -73,7 +74,9 @@
                     <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="24">
                         <!-- Dashboard -->
                         <Grid Height="44">
-                            <Button x:Name="NavDashboardBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ToolTipService.ToolTip="Tổng quan (Dashboard)">
+                            <Button x:Name="NavDashboardBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    ToolTipService.ToolTip="Tổng quan (Dashboard)"
+                                    AutomationProperties.Name="Tổng quan">
                                 <FontIcon Glyph="&#xF0E2;" FontSize="18" Foreground="{ThemeResource TextPrimaryBrush}"/>
                             </Button>
                             <Border x:Name="IndicatorDashboard" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -81,7 +84,9 @@
 
                         <!-- Transactions -->
                         <Grid Height="44">
-                            <Button x:Name="NavTransactionsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ToolTipService.ToolTip="Sổ giao dịch (Transactions)">
+                            <Button x:Name="NavTransactionsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    ToolTipService.ToolTip="Sổ giao dịch (Transactions)"
+                                    AutomationProperties.Name="Sổ giao dịch">
                                 <FontIcon Glyph="&#xE9D2;" FontSize="18" Foreground="{ThemeResource TextPrimaryBrush}"/>
                             </Button>
                             <Border x:Name="IndicatorTransactions" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -89,7 +94,9 @@
 
                         <!-- Accounts / Wallets -->
                         <Grid Height="44">
-                            <Button x:Name="NavAccountsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ToolTipService.ToolTip="Ví &amp; Tài khoản (Wallets)">
+                            <Button x:Name="NavAccountsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    ToolTipService.ToolTip="Ví &amp; Tài khoản (Wallets)"
+                                    AutomationProperties.Name="Ví và Tài khoản">
                                 <FontIcon Glyph="&#xE8C7;" FontSize="18" Foreground="{ThemeResource TextPrimaryBrush}"/>
                             </Button>
                             <Border x:Name="IndicatorAccounts" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -97,7 +104,9 @@
 
                         <!-- Settings -->
                         <Grid Height="44">
-                            <Button x:Name="NavSettingsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ToolTipService.ToolTip="Cài đặt &amp; Sao lưu (Settings)">
+                            <Button x:Name="NavSettingsBtn" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    ToolTipService.ToolTip="Cài đặt &amp; Sao lưu (Settings)"
+                                    AutomationProperties.Name="Cài đặt">
                                 <FontIcon Glyph="&#xE713;" FontSize="18" Foreground="{ThemeResource TextPrimaryBrush}"/>
                             </Button>
                             <Border x:Name="IndicatorSettings" Width="3" Height="24" Background="{ThemeResource AccentMintBrush}" CornerRadius="2" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
@@ -108,7 +117,8 @@
                     <Button Grid.Row="2" x:Name="ThemeToggleBtn"
                             Background="Transparent" BorderThickness="0"
                             HorizontalAlignment="Center"
-                            ToolTipService.ToolTip="Đổi giao diện Sáng / Tối">
+                            ToolTipService.ToolTip="Đổi giao diện Sáng / Tối"
+                            AutomationProperties.Name="Đổi giao diện Sáng / Tối">
                         <FontIcon Glyph="&#xE706;" FontSize="18" Foreground="{ThemeResource TextSecondaryBrush}"/>
                     </Button>
                 </Grid>

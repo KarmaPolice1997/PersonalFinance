@@ -30,6 +30,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogForms.cs" Link="App\Helpers\DialogForms.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogGate.cs" Link="App\Helpers\DialogGate.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DisplayHelpers.cs" Link="App\Helpers\DisplayHelpers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\ErrorLog.cs" Link="App\Helpers\ErrorLog.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\Formatters.cs" Link="App\Helpers\Formatters.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>

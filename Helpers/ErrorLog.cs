@@ -5,6 +5,7 @@ namespace AtomFinance.WinUI.Helpers;
 /// </summary>
 public static class ErrorLog
 {
+    private const long MaxLogBytes = 1_048_576;
     private static readonly object LockObj = new();
 
     public static string LogFilePath => Path.Combine(
@@ -13,11 +14,13 @@ public static class ErrorLog
         "logs",
         "error.log");
 
-    public static void Log(string context, Exception ex)
+    public static void Log(string context, Exception ex) =>
+        LogToFile(LogFilePath, context, ex, MaxLogBytes);
+
+    public static void LogToFile(string path, string context, Exception ex, long maxBytes = MaxLogBytes)
     {
         try
         {
-            string path = LogFilePath;
             string? dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir))
             {
@@ -27,6 +30,11 @@ public static class ErrorLog
             string entry = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}] [{context}] {ex}{Environment.NewLine}{new string('-', 80)}{Environment.NewLine}";
             lock (LockObj)
             {
+                if (File.Exists(path) && new FileInfo(path).Length >= maxBytes)
+                {
+                    File.Move(path, path + ".old", overwrite: true);
+                }
+
                 File.AppendAllText(path, entry);
             }
         }

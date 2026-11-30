@@ -84,6 +84,7 @@
                                         Background="Transparent"
                                         BorderThickness="0"
                                         Padding="6"
+                                        AutomationProperties.Name="Xóa danh mục"
                                         ToolTipService.ToolTip="Xóa danh mục">
                                     <FontIcon Glyph="&#xE74D;" FontSize="12"/>
                                 </Button>
