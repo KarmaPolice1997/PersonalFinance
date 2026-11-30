@@ -393,4 +393,36 @@ public class SqliteDatabaseTests
         Assert.Equal(beforeBank, testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance);
         Assert.Equal(beforeCash, testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance);
     }
+
+    [Fact]
+    public void RestoreDatabaseCore_WhenSwapFailsAfterMovingLiveDatabase_RollsBackOriginalData()
+    {
+        using var primary = new TestDatabase();
+        using var replacement = new TestDatabase();
+
+        primary.Db.InsertAccount(new Account
+        {
+            Id = "acc_keep_rollback",
+            Name = "Ví giữ lại khi lỗi swap",
+            InitialBalance = 777_000m,
+            CurrentBalance = 777_000m
+        });
+
+        string validBackup = Path.Combine(Path.GetTempPath(), $"atomfinance_rollback_{Guid.NewGuid():N}.db");
+        try
+        {
+            replacement.Db.BackupDatabase(validBackup);
+
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                primary.Db.RestoreDatabaseCore(validBackup, () => throw new IOException("Simulated swap I/O failure")));
+
+            Assert.Contains("Simulated swap I/O failure", ex.Message);
+            Assert.Contains(primary.Db.GetAccounts(), a => a.Id == "acc_keep_rollback");
+            Assert.False(File.Exists(primary.DatabasePath + ".restore-tmp"));
+        }
+        finally
+        {
+            if (File.Exists(validBackup)) File.Delete(validBackup);
+        }
+    }
 }

@@ -564,7 +564,10 @@ public class SqliteDatabase : IDisposable
         }
     }
 
-    public void RestoreDatabase(string sourceBackupPath)
+    public void RestoreDatabase(string sourceBackupPath) =>
+        RestoreDatabaseCore(sourceBackupPath);
+
+    internal void RestoreDatabaseCore(string sourceBackupPath, Action? beforeActivate = null)
     {
         if (!File.Exists(sourceBackupPath))
         {
@@ -573,6 +576,7 @@ public class SqliteDatabase : IDisposable
 
         string tempPath = _dbPath + ".restore-tmp";
         string backupPath = _dbPath + ".before-restore.bak";
+        bool liveMovedToBackup = false;
 
         try
         {
@@ -582,17 +586,17 @@ public class SqliteDatabase : IDisposable
             Close();
             DeleteSidecarFiles(_dbPath);
 
-            if (File.Exists(_dbPath))
-            {
-                File.Replace(tempPath, _dbPath, backupPath, ignoreMetadataErrors: true);
-            }
-            else
-            {
-                File.Move(tempPath, _dbPath);
-            }
-
             try
             {
+                if (File.Exists(_dbPath))
+                {
+                    File.Move(_dbPath, backupPath, overwrite: true);
+                    liveMovedToBackup = true;
+                }
+
+                beforeActivate?.Invoke();
+                File.Move(tempPath, _dbPath, overwrite: true);
+
                 Open();
                 InitializeSchema();
                 SeedIfEmpty();
@@ -602,11 +606,36 @@ public class SqliteDatabase : IDisposable
             {
                 Close();
                 DeleteSidecarFiles(_dbPath);
-                if (File.Exists(backupPath))
+
+                if (liveMovedToBackup || File.Exists(backupPath))
                 {
-                    File.Copy(backupPath, _dbPath, overwrite: true);
+                    try
+                    {
+                        if (File.Exists(backupPath))
+                        {
+                            File.Copy(backupPath, _dbPath, overwrite: true);
+                        }
+                        Open();
+                    }
+                    catch (Exception rollbackEx)
+                    {
+                        throw new InvalidOperationException(
+                            $"Không thể phục hồi cơ sở dữ liệu ({ex.Message}). Bản sao lưu trước đó được lưu tại: {backupPath}",
+                            rollbackEx);
+                    }
                 }
-                Open();
+                else
+                {
+                    try
+                    {
+                        Open();
+                    }
+                    catch
+                    {
+                        // Original open may fail if DB path itself is inaccessible
+                    }
+                }
+
                 throw new InvalidOperationException($"Không thể phục hồi cơ sở dữ liệu; đã khôi phục bản sao lưu an toàn trước đó: {ex.Message}", ex);
             }
         }

@@ -13,8 +13,11 @@ public sealed class UpdateService
     public const string GitHubRepoUrl = "https://github.com/KarmaPolice1997/PersonalFinance";
 
     private readonly UpdateManager? _updateManager;
+    private readonly SemaphoreSlim _downloadLock = new(1, 1);
 
     public bool IsInstalled => _updateManager?.IsInstalled ?? false;
+
+    public bool IsUpdating => _downloadLock.CurrentCount == 0;
 
     public string CurrentVersionText { get; }
 
@@ -47,21 +50,39 @@ public sealed class UpdateService
         Action? beforeRestart = null,
         Action? restartFailed = null)
     {
-        if (_updateManager == null)
-            throw new InvalidOperationException("UpdateManager chưa được khởi tạo.");
+        await RunDownloadLockedAsync(async () =>
+        {
+            if (_updateManager == null)
+                throw new InvalidOperationException("UpdateManager chưa được khởi tạo.");
 
-        await _updateManager.DownloadUpdatesAsync(update, onProgress);
+            await _updateManager.DownloadUpdatesAsync(update, onProgress);
 
-        beforeRestart?.Invoke();
+            beforeRestart?.Invoke();
+            try
+            {
+                _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            }
+            catch
+            {
+                // The app keeps running, so undo what beforeRestart did.
+                restartFailed?.Invoke();
+                throw;
+            }
+        });
+    }
+
+    internal async Task RunDownloadLockedAsync(Func<Task> action)
+    {
+        if (!await _downloadLock.WaitAsync(0))
+            throw new InvalidOperationException("Đang tải bản cập nhật khác, vui lòng đợi.");
+
         try
         {
-            _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            await action();
         }
-        catch
+        finally
         {
-            // The app keeps running, so undo what beforeRestart did.
-            restartFailed?.Invoke();
-            throw;
+            _downloadLock.Release();
         }
     }
 

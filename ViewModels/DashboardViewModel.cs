@@ -23,6 +23,7 @@ public partial class DashboardViewModel : ViewModelBase
     private readonly ShellViewModel _shellViewModel;
     private string _defaultChartTooltipText = "0đ";
     private double _currentPlotHeight = 116;
+    private string _readNotificationsFingerprint = string.Empty;
 
     public event EventHandler? WeeklyActivityUpdated;
     public event EventHandler? LayoutResetRequested;
@@ -101,7 +102,10 @@ public partial class DashboardViewModel : ViewModelBase
         {
             Notifications.Add(item);
         }
-        UnreadBadgeVisibility = Notifications.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UnreadBadgeVisibility = Notifications.Count > 0 &&
+            BuildNotificationsFingerprint(Notifications) != _readNotificationsFingerprint
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void RefreshRecentTransactions()
@@ -215,16 +219,17 @@ public partial class DashboardViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    public void MarkNotificationsRead() => UnreadBadgeVisibility = Visibility.Collapsed;
+    public void MarkNotificationsRead()
+    {
+        _readNotificationsFingerprint = BuildNotificationsFingerprint(Notifications);
+        UnreadBadgeVisibility = Visibility.Collapsed;
+    }
+
+    private static string BuildNotificationsFingerprint(IEnumerable<NotificationItem> items) =>
+        string.Join("\n", items.Select(n => $"{(int)n.Tone}|{n.Title}|{n.Message}|{n.TimeText}"));
 
     [RelayCommand]
-    public void GoToTransactions()
-    {
-        if (!string.IsNullOrWhiteSpace(SearchText))
-            _shellViewModel.NavigateToTransactionsWithSearch(SearchText);
-        else
-            _shellViewModel.NavigateTo("Transactions");
-    }
+    public void GoToTransactions() => _shellViewModel.NavigateToTransactionsWithSearch(SearchText);
 
     [RelayCommand]
     public void GoToAccounts() => _shellViewModel.NavigateTo("Accounts");

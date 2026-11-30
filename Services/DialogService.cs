@@ -135,9 +135,10 @@ public class DialogService : IDialogService
             var file = await savePicker.PickSaveFileAsync();
             return file?.Path;
         }
-        catch
+        catch (Exception ex)
         {
-            return null;
+            ErrorLog.Log(nameof(PickSaveDatabaseFileAsync), ex);
+            throw;
         }
     }
 
@@ -153,9 +154,10 @@ public class DialogService : IDialogService
             var file = await openPicker.PickSingleFileAsync();
             return file?.Path;
         }
-        catch
+        catch (Exception ex)
         {
-            return null;
+            ErrorLog.Log(nameof(PickOpenDatabaseFileAsync), ex);
+            throw;
         }
     }
 }

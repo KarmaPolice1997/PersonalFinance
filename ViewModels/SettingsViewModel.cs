@@ -90,16 +90,17 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task BackupAsync()
     {
-        var targetPath = await _dialogService.PickSaveDatabaseFileAsync();
-        if (string.IsNullOrWhiteSpace(targetPath)) return;
-
         try
         {
+            var targetPath = await _dialogService.PickSaveDatabaseFileAsync();
+            if (string.IsNullOrWhiteSpace(targetPath)) return;
+
             _financeService.BackupDatabase(targetPath);
             await _dialogService.ShowMessageAsync("Sao lưu thành công", $"Dữ liệu đã được sao lưu an toàn tại:\n{targetPath}");
         }
         catch (Exception ex)
         {
+            ErrorLog.Log("SettingsViewModel.BackupAsync", ex);
             await _dialogService.ShowMessageAsync("Lỗi sao lưu", ex.Message);
         }
     }
@@ -107,25 +108,26 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task RestoreAsync()
     {
-        var sourcePath = await _dialogService.PickOpenDatabaseFileAsync();
-        if (string.IsNullOrWhiteSpace(sourcePath)) return;
-
-        bool confirm = await _dialogService.ShowConfirmAsync(
-            "Xác nhận phục hồi",
-            $"Bạn có chắc chắn muốn thay thế toàn bộ dữ liệu hiện tại bằng file sao lưu này?\n\n{sourcePath}",
-            confirmText: "Phục hồi ngay",
-            cancelText: "Hủy"
-        );
-
-        if (!confirm) return;
-
         try
         {
+            var sourcePath = await _dialogService.PickOpenDatabaseFileAsync();
+            if (string.IsNullOrWhiteSpace(sourcePath)) return;
+
+            bool confirm = await _dialogService.ShowConfirmAsync(
+                "Xác nhận phục hồi",
+                $"Bạn có chắc chắn muốn thay thế toàn bộ dữ liệu hiện tại bằng file sao lưu này?\n\n{sourcePath}",
+                confirmText: "Phục hồi ngay",
+                cancelText: "Hủy"
+            );
+
+            if (!confirm) return;
+
             _financeService.RestoreDatabase(sourcePath);
             await _dialogService.ShowMessageAsync("Phục hồi thành công", "Toàn bộ dữ liệu đã được phục hồi thành công.");
         }
         catch (Exception ex)
         {
+            ErrorLog.Log("SettingsViewModel.RestoreAsync", ex);
             await _dialogService.ShowMessageAsync("Lỗi phục hồi", ex.Message);
         }
     }
@@ -133,7 +135,7 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     public async Task CheckForUpdatesAsync()
     {
-        if (IsCheckingUpdate)
+        if (IsCheckingUpdate || (_updateService?.IsUpdating ?? false))
             return;
 
         if (_updateService == null || !_updateService.IsInstalled)

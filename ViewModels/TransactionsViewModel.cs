@@ -50,22 +50,29 @@ public partial class TransactionsViewModel : ViewModelBase
         _dialogService = dialogService;
         _shellViewModel = shellViewModel;
 
-        _shellViewModel.PropertyChanged += (s, e) =>
+        _shellViewModel.TransactionsSearchRequested += (_, query) =>
         {
-            if (e.PropertyName == nameof(ShellViewModel.PendingSearchQuery) &&
-                !string.IsNullOrEmpty(_shellViewModel.PendingSearchQuery))
-            {
-                SearchText = _shellViewModel.PendingSearchQuery;
-                _shellViewModel.PendingSearchQuery = string.Empty;
-            }
+            _shellViewModel.ConsumePendingSearchQuery();
+            ApplySearchQuery(query);
         };
 
         LoadFilterOptions();
 
-        if (!string.IsNullOrEmpty(_shellViewModel.PendingSearchQuery))
+        if (_shellViewModel.HasPendingSearch)
         {
-            SearchText = _shellViewModel.PendingSearchQuery;
-            _shellViewModel.PendingSearchQuery = string.Empty;
+            ApplySearchQuery(_shellViewModel.ConsumePendingSearchQuery());
+        }
+        else
+        {
+            RefreshTransactions();
+        }
+    }
+
+    private void ApplySearchQuery(string query)
+    {
+        if (SearchText != query)
+        {
+            SearchText = query;
         }
         else
         {

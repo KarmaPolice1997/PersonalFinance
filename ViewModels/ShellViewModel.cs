@@ -16,6 +16,10 @@ public partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     public partial string PendingSearchQuery { get; set; } = string.Empty;
 
+    public bool HasPendingSearch { get; private set; }
+
+    public event EventHandler<string>? TransactionsSearchRequested;
+
     public ShellViewModel(ThemeService themeService)
     {
         _themeService = themeService;
@@ -49,8 +53,19 @@ public partial class ShellViewModel : ObservableObject
 
     public void NavigateToTransactionsWithSearch(string query)
     {
-        PendingSearchQuery = query?.Trim() ?? string.Empty;
+        string normalized = query?.Trim() ?? string.Empty;
+        PendingSearchQuery = normalized;
+        HasPendingSearch = true;
         NavigateTo("Transactions");
+        TransactionsSearchRequested?.Invoke(this, normalized);
+    }
+
+    public string ConsumePendingSearchQuery()
+    {
+        string query = PendingSearchQuery;
+        PendingSearchQuery = string.Empty;
+        HasPendingSearch = false;
+        return query;
     }
 
     public void ToggleTheme()
