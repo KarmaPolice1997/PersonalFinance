@@ -1,7 +1,6 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Text;
-using Microsoft.UI.Xaml.Media;
 using Windows.UI.Text;
 
 namespace AtomFinance.WinUI.Models;
@@ -11,8 +10,7 @@ public record TransactionItem(
     string Title,
     string Subtitle,
     string AmountText,
-    Brush AmountBrush,
-    Brush BadgeBgBrush,
+    Tone Tone,
     string Glyph,
     Transaction RawTransaction,
     ICommand? EditCommand = null,
@@ -72,6 +70,5 @@ public record NotificationItem(
     string Message,
     string TimeText,
     string Glyph,
-    Brush AccentBrush,
-    Brush BadgeBgBrush
+    Tone Tone
 );

@@ -29,7 +29,7 @@
                  PlaceholderText="Tài khoản chi tiêu chính"/>
 
         <TextBlock x:Name="ErrorText"
-                   Foreground="{ThemeResource AccentRedBrush}"
+                   Foreground="{ThemeResource AccentRedTextBrush}"
                    FontSize="12"
                    TextWrapping="Wrap"
                    Visibility="Collapsed"/>

@@ -18,7 +18,7 @@
                  PlaceholderText="Ví dụ: 15,000,000"/>
 
         <TextBlock x:Name="ErrorText"
-                   Foreground="{ThemeResource AccentRedBrush}"
+                   Foreground="{ThemeResource AccentRedTextBrush}"
                    FontSize="12"
                    TextWrapping="Wrap"
                    Visibility="Collapsed"/>

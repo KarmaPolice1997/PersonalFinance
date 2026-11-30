@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AtomFinance.WinUI.Models"
     xmlns:controls="using:AtomFinance.WinUI.Controls"
+    xmlns:helpers="using:AtomFinance.WinUI.Helpers"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -177,10 +178,10 @@
 
                                 <!-- Badge Icon -->
                                 <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19"
-                                        Background="{x:Bind BadgeBgBrush}"
+                                        helpers:ToneStyle.BadgeBackgroundTone="{x:Bind Tone}"
                                         Margin="0,0,14,0">
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="15"
-                                              Foreground="{x:Bind AmountBrush}"
+                                              helpers:ToneStyle.TextTone="{x:Bind Tone}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
 
@@ -200,7 +201,7 @@
                                 <TextBlock Grid.Column="2"
                                            Text="{x:Bind AmountText}"
                                            FontSize="14" FontWeight="Bold"
-                                           Foreground="{x:Bind AmountBrush}"
+                                           helpers:ToneStyle.TextTone="{x:Bind Tone}"
                                            VerticalAlignment="Center"
                                            Margin="16,0,12,0"/>
 

@@ -81,12 +81,14 @@ public partial class AccountsViewModel : ViewModelBase
         {
             total += acc.CurrentBalance;
 
+            string typeName = DisplayHelpers.GetAccountTypeName(acc.Type);
+
             Accounts.Add(new AccountItem(
                 acc.Id,
                 acc.Name,
                 Formatters.Currency(acc.CurrentBalance, acc.Currency),
-                string.IsNullOrWhiteSpace(acc.Description) ? acc.Type.ToString() : acc.Description,
-                acc.Type.ToString(),
+                string.IsNullOrWhiteSpace(acc.Description) ? typeName : acc.Description,
+                typeName,
                 acc,
                 EditAccountCommand,
                 DeleteAccountCommand

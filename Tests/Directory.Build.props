@@ -17,6 +17,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Category.cs" Link="App\Models\Category.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Enums.cs" Link="App\Models\Enums.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\FinancialSummary.cs" Link="App\Models\FinancialSummary.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Models\Tone.cs" Link="App\Models\Tone.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Transaction.cs" Link="App\Models\Transaction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Data\SqliteDatabase.cs" Link="App\Data\SqliteDatabase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Services\IFinanceService.cs" Link="App\Services\IFinanceService.cs" />
@@ -25,6 +26,12 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DashboardLayout.cs" Link="App\Helpers\DashboardLayout.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogForms.cs" Link="App\Helpers\DialogForms.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DialogGate.cs" Link="App\Helpers\DialogGate.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\DisplayHelpers.cs" Link="App\Helpers\DisplayHelpers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\Helpers\Formatters.cs" Link="App\Helpers\Formatters.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)..\Themes\Colors.xaml" Link="Themes\Colors.xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

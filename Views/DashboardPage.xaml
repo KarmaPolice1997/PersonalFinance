@@ -7,6 +7,7 @@
     xmlns:models="using:AtomFinance.WinUI.Models"
     xmlns:views="using:AtomFinance.WinUI.Views"
     xmlns:controls="using:AtomFinance.WinUI.Controls"
+    xmlns:helpers="using:AtomFinance.WinUI.Helpers"
     NavigationCacheMode="Required"
     mc:Ignorable="d"
     Background="{ThemeResource AppBackgroundBrush}">
@@ -87,14 +88,14 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Width="16" Height="16" CornerRadius="8"
-                                    Background="{x:Bind ViewModel.GrowthTextBrush, Mode=OneWay}"
+                                    helpers:ToneStyle.AccentBackgroundTone="{x:Bind ViewModel.GrowthTone, Mode=OneWay}"
                                     VerticalAlignment="Center">
                                 <FontIcon Glyph="{x:Bind ViewModel.GrowthGlyph, Mode=OneWay}" FontSize="9" Foreground="#12121D"/>
                             </Border>
                             <TextBlock Grid.Column="1"
                                        Text="{x:Bind ViewModel.GrowthText, Mode=OneWay}"
                                        FontSize="13" FontWeight="SemiBold"
-                                       Foreground="{x:Bind ViewModel.GrowthTextBrush, Mode=OneWay}"
+                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.GrowthTone, Mode=OneWay}"
                                        MaxLines="1" TextTrimming="CharacterEllipsis"
                                        VerticalAlignment="Center"/>
                         </Grid>
@@ -311,7 +312,7 @@
                                                        TextWrapping="Wrap"/>
                                             <TextBlock Text="{x:Bind ViewModel.MemberLevel, Mode=OneWay}"
                                                        FontSize="18" FontWeight="Bold"
-                                                       Foreground="{x:Bind ViewModel.MemberLevelBrush, Mode=OneWay}"
+                                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
                                                        TextWrapping="Wrap"/>
                                         </StackPanel>
 
@@ -332,9 +333,10 @@
                                     </Grid>
 
                                     <!-- Dynamic Budget Insights Banner -->
-                                    <Border Background="{x:Bind ViewModel.BudgetInsightBgBrush, Mode=OneWay}"
+                                    <Border helpers:ToneStyle.BadgeBackgroundTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                                            helpers:ToneStyle.BorderTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
                                             CornerRadius="14" Padding="20,12"
-                                            BorderBrush="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}" BorderThickness="1">
+                                            BorderThickness="1">
                                         <Grid ColumnSpacing="10">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
@@ -343,12 +345,12 @@
                                             <FontIcon Grid.Column="0"
                                                       Glyph="{x:Bind ViewModel.BudgetInsightGlyph, Mode=OneWay}"
                                                       FontSize="16"
-                                                      Foreground="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}"
+                                                      helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
                                                       VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="1"
                                                        Text="{x:Bind ViewModel.BudgetInsightText, Mode=OneWay}"
                                                        FontSize="12" FontWeight="SemiBold"
-                                                       Foreground="{x:Bind ViewModel.BudgetInsightBrush, Mode=OneWay}"
+                                                       helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
                                                        TextWrapping="Wrap"
                                                        VerticalAlignment="Center"/>
                                         </Grid>
@@ -489,9 +491,9 @@
                                                             </Grid.ColumnDefinitions>
 
                                                             <Border Grid.Column="0" Width="32" Height="32" CornerRadius="16"
-                                                                    Background="{x:Bind BadgeBgBrush}" VerticalAlignment="Top">
+                                                                    helpers:ToneStyle.BadgeBackgroundTone="{x:Bind Tone}" VerticalAlignment="Top">
                                                                 <FontIcon Glyph="{x:Bind Glyph}" FontSize="14"
-                                                                          Foreground="{x:Bind AccentBrush}"
+                                                                          helpers:ToneStyle.TextTone="{x:Bind Tone}"
                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                             </Border>
 
@@ -605,10 +607,10 @@
 
                                                 <!-- Badge Icon -->
                                                 <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19"
-                                                        Background="{x:Bind BadgeBgBrush}"
+                                                        helpers:ToneStyle.BadgeBackgroundTone="{x:Bind Tone}"
                                                         Margin="0,0,4,0">
                                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="15"
-                                                              Foreground="{x:Bind AmountBrush}"
+                                                              helpers:ToneStyle.TextTone="{x:Bind Tone}"
                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
 
@@ -628,7 +630,7 @@
                                                 <TextBlock Grid.Column="2"
                                                            Text="{x:Bind AmountText}"
                                                            FontSize="13" FontWeight="Bold"
-                                                           Foreground="{x:Bind AmountBrush}"
+                                                           helpers:ToneStyle.TextTone="{x:Bind Tone}"
                                                            HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                             </Grid>
                                         </Border>

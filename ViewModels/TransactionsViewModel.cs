@@ -253,24 +253,15 @@ public partial class TransactionsViewModel : ViewModelBase
                 ? $"{accName} ➔ {destAccName} • {Formatters.RelativeDate(t.TransactionDate)}"
                 : $"{catName} • {accName} • {Formatters.RelativeDate(t.TransactionDate)}";
 
-            string sign = t.Type == TransactionType.Income ? "+" : (t.Type == TransactionType.Expense ? "-" : "");
-            string amountStr = $"{sign}{Formatters.Currency(t.Amount)}";
-
-            var (amountBrush, badgeBgBrush, glyph) = t.Type switch
-            {
-                TransactionType.Income => (Formatters.MintBrush, Formatters.MintBgBrush, "\uE73E"),
-                TransactionType.Transfer => (Formatters.PurpleBrush, Formatters.PurpleBgBrush, "\uE8AB"),
-                _ => (Formatters.RedBrush, Formatters.RedBgBrush, "\uE719")
-            };
+            var visual = DisplayHelpers.GetTransactionVisual(t.Type, t.Amount);
 
             Transactions.Add(new TransactionItem(
                 t.Id,
                 title,
                 subtitle,
-                amountStr,
-                amountBrush,
-                badgeBgBrush,
-                glyph,
+                visual.AmountText,
+                visual.Tone,
+                visual.Glyph,
                 t,
                 EditTransactionCommand,
                 DeleteTransactionCommand

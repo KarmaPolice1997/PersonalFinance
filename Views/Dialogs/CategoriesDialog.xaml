@@ -32,7 +32,7 @@
         </Grid>
 
         <TextBlock x:Name="ErrorText"
-                   Foreground="{ThemeResource AccentRedBrush}"
+                   Foreground="{ThemeResource AccentRedTextBrush}"
                    FontSize="12"
                    TextWrapping="Wrap"
                    Visibility="Collapsed"/>
@@ -74,7 +74,7 @@
                                             Background="{ThemeResource AccentRedBgBrush}"
                                             Visibility="{x:Bind ExpenseVisibility}">
                                         <TextBlock Text="Chi tiêu" FontSize="11"
-                                                   Foreground="{ThemeResource AccentRedBrush}"/>
+                                                   Foreground="{ThemeResource AccentRedTextBrush}"/>
                                     </Border>
                                 </Grid>
 

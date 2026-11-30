@@ -25,9 +25,11 @@
 
             <SolidColorBrush x:Key="AccentRedBrush" Color="#FF6B6B"/>
             <SolidColorBrush x:Key="AccentRedBgBrush" Color="#3B1C22"/>
+            <SolidColorBrush x:Key="AccentRedTextBrush" Color="#FF7B7B"/>
 
             <SolidColorBrush x:Key="AccentYellowBrush" Color="#F2C94C"/>
             <SolidColorBrush x:Key="AccentYellowBgBrush" Color="#3D351B"/>
+            <SolidColorBrush x:Key="AccentYellowTextBrush" Color="#F5D261"/>
 
             <SolidColorBrush x:Key="ChartLineBrush" Color="#8A7CFB"/>
             <SolidColorBrush x:Key="ChartGridBrush" Color="#242436"/>
@@ -45,11 +47,11 @@
             <SolidColorBrush x:Key="BorderBrush" Color="#EBEBF0"/>
             <SolidColorBrush x:Key="BorderLightBrush" Color="#F0F0F5"/>
             <SolidColorBrush x:Key="TextPrimaryBrush" Color="#12121D"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#9A9AA6"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#595968"/>
 
             <SolidColorBrush x:Key="AccentMintBrush" Color="#3CE3B4"/>
             <SolidColorBrush x:Key="AccentMintBgBrush" Color="#CAF5EC"/>
-            <SolidColorBrush x:Key="AccentMintTextBrush" Color="#1DA07E"/>
+            <SolidColorBrush x:Key="AccentMintTextBrush" Color="#0D6E55"/>
 
             <SolidColorBrush x:Key="AccentPurpleBrush" Color="#7567F8"/>
             <SolidColorBrush x:Key="AccentPurpleBgBrush" Color="#D8D6F9"/>
@@ -57,9 +59,11 @@
 
             <SolidColorBrush x:Key="AccentRedBrush" Color="#EB5757"/>
             <SolidColorBrush x:Key="AccentRedBgBrush" Color="#FEEBEB"/>
+            <SolidColorBrush x:Key="AccentRedTextBrush" Color="#B91C1C"/>
 
             <SolidColorBrush x:Key="AccentYellowBrush" Color="#F2C94C"/>
             <SolidColorBrush x:Key="AccentYellowBgBrush" Color="#FDF3D7"/>
+            <SolidColorBrush x:Key="AccentYellowTextBrush" Color="#8A5A00"/>
 
             <SolidColorBrush x:Key="ChartLineBrush" Color="#12121D"/>
             <SolidColorBrush x:Key="ChartGridBrush" Color="#E5E5EA"/>

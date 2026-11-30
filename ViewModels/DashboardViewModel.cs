@@ -3,7 +3,6 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
 using AtomFinance.WinUI.Services;
@@ -42,7 +41,7 @@ public partial class DashboardViewModel : ViewModelBase
     public partial string GrowthGlyph { get; set; } = "\uE70E";
 
     [ObservableProperty]
-    public partial Brush GrowthTextBrush { get; set; } = Formatters.MintBrush;
+    public partial Tone GrowthTone { get; set; } = Tone.Positive;
 
     [ObservableProperty]
     public partial string SpentAmountText { get; set; } = "0 đ";
@@ -54,19 +53,13 @@ public partial class DashboardViewModel : ViewModelBase
     public partial string MemberLevel { get; set; } = "Mới bắt đầu";
 
     [ObservableProperty]
-    public partial Brush MemberLevelBrush { get; set; } = Formatters.MintBrush;
-
-    [ObservableProperty]
     public partial string BudgetInsightText { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string BudgetInsightGlyph { get; set; } = "\uE73E";
 
     [ObservableProperty]
-    public partial Brush BudgetInsightBrush { get; set; } = Formatters.MintBrush;
-
-    [ObservableProperty]
-    public partial Brush BudgetInsightBgBrush { get; set; } = Formatters.MintBgBrush;
+    public partial Tone BudgetInsightTone { get; set; } = Tone.Positive;
 
     [ObservableProperty]
     public partial double LimitPercentage { get; set; } = 0;
@@ -126,19 +119,19 @@ public partial class DashboardViewModel : ViewModelBase
             string prefix = isPositive ? "+" : "";
             GrowthText = $"{prefix}{netRate:0.0}% tháng này";
             GrowthGlyph = isPositive ? "\uE70E" : "\uE70D";
-            GrowthTextBrush = isPositive ? Formatters.MintBrush : Formatters.RedBrush;
+            GrowthTone = isPositive ? Tone.Positive : Tone.Negative;
         }
         else if (monthlyExpense > 0)
         {
             GrowthText = $"-{Formatters.CompactCurrency(monthlyExpense)} tháng này";
             GrowthGlyph = "\uE70D";
-            GrowthTextBrush = Formatters.RedBrush;
+            GrowthTone = Tone.Negative;
         }
         else
         {
             GrowthText = "0.0% tháng này";
             GrowthGlyph = "\uE70E";
-            GrowthTextBrush = Formatters.MintBrush;
+            GrowthTone = Tone.Positive;
         }
 
         // 3. Monthly Spending & Configurable Target calculation
@@ -165,16 +158,7 @@ public partial class DashboardViewModel : ViewModelBase
         string budgetDetail = BuildBudgetRemainingDetail(monthlyTarget, monthlyExpense);
         BudgetInsightText = $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}";
 
-        var (insightBrush, insightBgBrush, insightGlyph) = (remaining <= 0m || ratio >= 0.85)
-            ? (Formatters.RedBrush, Formatters.RedBgBrush, "\uE7BA")
-            : ratio >= 0.6
-                ? (Formatters.PurpleBrush, Formatters.PurpleBgBrush, "\uE946")
-                : (Formatters.MintBrush, Formatters.MintBgBrush, "\uE73E");
-
-        MemberLevelBrush = insightBrush;
-        BudgetInsightBrush = insightBrush;
-        BudgetInsightBgBrush = insightBgBrush;
-        BudgetInsightGlyph = insightGlyph;
+        (BudgetInsightTone, BudgetInsightGlyph) = DisplayHelpers.GetBudgetInsightVisual(remaining, ratio);
 
         // 4. Limit Progress
         LimitPercentage = Math.Min(100, Math.Max(0, ratio * 100));
@@ -205,25 +189,15 @@ public partial class DashboardViewModel : ViewModelBase
 
             string title = string.IsNullOrWhiteSpace(t.Note) ? catName : t.Note;
             string dateStr = Formatters.RelativeDate(t.TransactionDate);
-
-            string sign = t.Type == TransactionType.Income ? "+" : (t.Type == TransactionType.Expense ? "-" : "");
-            string amountStr = $"{sign}{Formatters.Currency(t.Amount)}";
-
-            var (amountBrush, badgeBgBrush, glyph) = t.Type switch
-            {
-                TransactionType.Income => (Formatters.MintBrush, Formatters.MintBgBrush, "\uE73E"),
-                TransactionType.Transfer => (Formatters.PurpleBrush, Formatters.PurpleBgBrush, "\uE8AB"),
-                _ => (Formatters.RedBrush, Formatters.RedBgBrush, "\uE719")
-            };
+            var visual = DisplayHelpers.GetTransactionVisual(t.Type, t.Amount);
 
             RecentTransactions.Add(new TransactionItem(
                 t.Id,
                 title,
                 dateStr,
-                amountStr,
-                amountBrush,
-                badgeBgBrush,
-                glyph,
+                visual.AmountText,
+                visual.Tone,
+                visual.Glyph,
                 t
             ));
         }
@@ -393,8 +367,7 @@ public partial class DashboardViewModel : ViewModelBase
                 $"Bạn đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
                 "Tháng này",
                 "\uE7BA",
-                Formatters.RedBrush,
-                Formatters.RedBgBrush
+                Tone.Negative
             ));
         }
         else
@@ -404,8 +377,7 @@ public partial class DashboardViewModel : ViewModelBase
                 $"Đã chi {Formatters.Currency(monthlyExpense)} / {Formatters.Currency(monthlyTarget)} ({ratio * 100:0.#}%). {budgetDetail}",
                 "Tháng này",
                 "\uE73E",
-                Formatters.MintBrush,
-                Formatters.MintBgBrush
+                Tone.Positive
             ));
         }
 
@@ -418,8 +390,7 @@ public partial class DashboardViewModel : ViewModelBase
                 $"Số dư hiện tại chỉ còn {Formatters.Currency(acc.CurrentBalance, acc.Currency)}.",
                 "Ví & Tài khoản",
                 "\uE7BA",
-                Formatters.YellowBrush,
-                Formatters.YellowBgBrush
+                Tone.Warning
             ));
         }
 
@@ -429,31 +400,21 @@ public partial class DashboardViewModel : ViewModelBase
             $"Tổng chi tiêu 7 ngày gần nhất: {Formatters.Currency(weekTotal)}.",
             "7 ngày qua",
             "\uE9D2",
-            Formatters.PurpleBrush,
-            Formatters.PurpleBgBrush
+            Tone.Info
         ));
 
         // 4. Latest transaction notification
         var latestTx = FinanceService.GetTransactions().FirstOrDefault();
         if (latestTx != null)
         {
-            string sign = latestTx.Type == TransactionType.Income
-                ? "+"
-                : (latestTx.Type == TransactionType.Expense ? "-" : "");
-            var (txAccent, txBg, txGlyph) = latestTx.Type switch
-            {
-                TransactionType.Income => (Formatters.MintBrush, Formatters.MintBgBrush, "\uE73E"),
-                TransactionType.Transfer => (Formatters.PurpleBrush, Formatters.PurpleBgBrush, "\uE8AB"),
-                _ => (Formatters.RedBrush, Formatters.RedBgBrush, "\uE719")
-            };
+            var visual = DisplayHelpers.GetTransactionVisual(latestTx.Type, latestTx.Amount);
 
             Notifications.Add(new NotificationItem(
                 string.IsNullOrWhiteSpace(latestTx.Note) ? "Giao dịch mới nhất" : latestTx.Note,
-                $"{sign}{Formatters.Currency(latestTx.Amount)}",
+                $"{visual.Sign}{Formatters.Currency(latestTx.Amount)}",
                 Formatters.RelativeDate(latestTx.TransactionDate),
-                txGlyph,
-                txAccent,
-                txBg
+                visual.Glyph,
+                visual.Tone
             ));
         }
 

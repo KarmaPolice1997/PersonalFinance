@@ -1,23 +1,9 @@
 using System.Globalization;
-using Microsoft.UI;
-using Microsoft.UI.Xaml.Media;
 
 namespace AtomFinance.WinUI.Helpers;
 
 public static class Formatters
 {
-    public static readonly SolidColorBrush MintBrush = new(Windows.UI.Color.FromArgb(255, 60, 227, 180));
-    public static readonly SolidColorBrush MintBgBrush = new(Windows.UI.Color.FromArgb(45, 60, 227, 180));
-
-    public static readonly SolidColorBrush PurpleBrush = new(Windows.UI.Color.FromArgb(255, 138, 124, 251));
-    public static readonly SolidColorBrush PurpleBgBrush = new(Windows.UI.Color.FromArgb(45, 138, 124, 251));
-
-    public static readonly SolidColorBrush RedBrush = new(Windows.UI.Color.FromArgb(255, 235, 87, 87));
-    public static readonly SolidColorBrush RedBgBrush = new(Windows.UI.Color.FromArgb(45, 235, 87, 87));
-
-    public static readonly SolidColorBrush YellowBrush = new(Windows.UI.Color.FromArgb(255, 242, 201, 76));
-    public static readonly SolidColorBrush YellowBgBrush = new(Windows.UI.Color.FromArgb(45, 242, 201, 76));
-
     public static string Currency(decimal amount, string currency = "VND")
     {
         if (string.Equals(currency, "USD", StringComparison.OrdinalIgnoreCase))
@@ -28,13 +14,16 @@ public static class Formatters
 
     public static string CompactCurrency(decimal amount)
     {
-        if (amount >= 1_000_000_000m)
-            return $"{amount / 1_000_000_000m:0.##}B";
-        if (amount >= 1_000_000m)
-            return $"{amount / 1_000_000m:0.##}M";
-        if (amount >= 1_000m)
-            return $"{amount / 1_000m:0.##}K";
-        return amount.ToString("N0");
+        string sign = amount < 0m ? "-" : string.Empty;
+        decimal abs = Math.Abs(amount);
+
+        if (abs >= 1_000_000_000m)
+            return $"{sign}{abs / 1_000_000_000m:0.##}B";
+        if (abs >= 1_000_000m)
+            return $"{sign}{abs / 1_000_000m:0.##}M";
+        if (abs >= 1_000m)
+            return $"{sign}{abs / 1_000m:0.##}K";
+        return $"{sign}{abs:N0}";
     }
 
     public static string RelativeDate(DateTime dt)

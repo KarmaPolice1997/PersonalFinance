@@ -41,7 +41,7 @@
                  PlaceholderText="Ăn uống, lương, tiền điện..."/>
 
         <TextBlock x:Name="ErrorText"
-                   Foreground="{ThemeResource AccentRedBrush}"
+                   Foreground="{ThemeResource AccentRedTextBrush}"
                    FontSize="12"
                    TextWrapping="Wrap"
                    Visibility="Collapsed"/>
