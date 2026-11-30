@@ -1,4 +1,4 @@
-namespace PersonalFinance.Models;
+namespace AtomFinance.WinUI.Models;
 
 public class Transaction
 {

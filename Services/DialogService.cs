@@ -3,29 +3,33 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using AtomFinance.WinUI.Helpers;
-using PersonalFinance.Models;
-using PersonalFinance.Services;
+using AtomFinance.WinUI.Models;
 
 namespace AtomFinance.WinUI.Services;
 
 public class DialogService : IDialogService
 {
     private readonly IFinanceService _financeService;
+    private readonly ThemeService _themeService;
     private readonly DialogGate _dialogGate = new();
+    private Window? _window;
 
-    public DialogService(IFinanceService financeService)
+    public DialogService(IFinanceService financeService, ThemeService themeService)
     {
         _financeService = financeService;
+        _themeService = themeService;
     }
+
+    public void SetWindow(Window window) => _window = window;
 
     // Every dialog in this class must be shown through here so two never open at once.
     private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) =>
         _dialogGate.RunAsync(() => dialog.ShowAsync().AsTask());
 
-    private XamlRoot? CurrentXamlRoot => App.MainWindowInstance?.Content?.XamlRoot;
-    private ElementTheme DialogTheme => App.ThemeService?.CurrentTheme ?? ElementTheme.Default;
-    private nint WindowHandle => App.MainWindowInstance != null
-        ? WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindowInstance)
+    private XamlRoot? CurrentXamlRoot => _window?.Content?.XamlRoot;
+    private ElementTheme DialogTheme => _themeService.CurrentTheme;
+    private nint WindowHandle => _window != null
+        ? WinRT.Interop.WindowNative.GetWindowHandle(_window)
         : nint.Zero;
 
     public async Task ShowMessageAsync(string title, string message)

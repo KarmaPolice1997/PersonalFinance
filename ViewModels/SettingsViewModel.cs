@@ -4,7 +4,6 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Services;
-using PersonalFinance.Services;
 
 namespace AtomFinance.WinUI.ViewModels;
 
@@ -14,6 +13,8 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IDialogService _dialogService;
     private readonly ThemeService _themeService;
     private readonly UpdateService? _updateService;
+    private readonly Action? _beforeUpdateRestart;
+    private readonly Action? _onUpdateRestartFailed;
     private readonly DispatcherQueue? _dispatcherQueue;
 
     [ObservableProperty]
@@ -38,12 +39,16 @@ public partial class SettingsViewModel : ObservableObject
         IFinanceService financeService,
         IDialogService dialogService,
         ThemeService themeService,
-        UpdateService? updateService = null)
+        UpdateService? updateService = null,
+        Action? beforeUpdateRestart = null,
+        Action? onUpdateRestartFailed = null)
     {
         _financeService = financeService;
         _dialogService = dialogService;
         _themeService = themeService;
         _updateService = updateService;
+        _beforeUpdateRestart = beforeUpdateRestart;
+        _onUpdateRestartFailed = onUpdateRestartFailed;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
         DatabasePath = _financeService.DatabasePath;
@@ -175,7 +180,7 @@ public partial class SettingsViewModel : ObservableObject
                 {
                     UpdateStatusText = msg;
                 }
-            }, App.ShutdownResources, App.ResumeResources);
+            }, _beforeUpdateRestart, _onUpdateRestartFailed);
         }
         catch (Exception ex)
         {

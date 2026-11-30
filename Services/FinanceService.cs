@@ -1,8 +1,8 @@
 using System.Globalization;
-using PersonalFinance.Data;
-using PersonalFinance.Models;
+using AtomFinance.WinUI.Data;
+using AtomFinance.WinUI.Models;
 
-namespace PersonalFinance.Services;
+namespace AtomFinance.WinUI.Services;
 
 public class FinanceService : IFinanceService
 {

@@ -4,8 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
 using AtomFinance.WinUI.Services;
-using PersonalFinance.Models;
-using PersonalFinance.Services;
 
 namespace AtomFinance.WinUI.ViewModels;
 

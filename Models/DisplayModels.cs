@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Media;
-using PersonalFinance.Models;
 using Windows.UI.Text;
 
 namespace AtomFinance.WinUI.Models;

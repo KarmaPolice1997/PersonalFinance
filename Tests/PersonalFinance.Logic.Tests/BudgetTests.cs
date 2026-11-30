@@ -1,5 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PersonalFinance.Services;
+using AtomFinance.WinUI.Services;
 using PersonalFinance.Tests.Shared;
 
 namespace PersonalFinance.Logic.Tests;

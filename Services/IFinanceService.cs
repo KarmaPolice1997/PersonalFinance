@@ -1,6 +1,6 @@
-using PersonalFinance.Models;
+using AtomFinance.WinUI.Models;
 
-namespace PersonalFinance.Services;
+namespace AtomFinance.WinUI.Services;
 
 public interface IFinanceService
 {

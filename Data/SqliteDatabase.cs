@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using Microsoft.Data.Sqlite;
-using PersonalFinance.Models;
+using AtomFinance.WinUI.Models;
 
-namespace PersonalFinance.Data;
+namespace AtomFinance.WinUI.Data;
 
 public class SqliteDatabase : IDisposable
 {

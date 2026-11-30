@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Dispatching;
-using PersonalFinance.Services;
+using AtomFinance.WinUI.Services;
 
 namespace AtomFinance.WinUI.ViewModels;
 

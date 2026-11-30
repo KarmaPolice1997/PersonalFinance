@@ -1,4 +1,4 @@
-using PersonalFinance.Models;
+using AtomFinance.WinUI.Models;
 
 namespace AtomFinance.WinUI.Services;
 

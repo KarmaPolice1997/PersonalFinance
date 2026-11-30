@@ -14,7 +14,7 @@ public sealed partial class AccountsPage : Page
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
 
-        ViewModel = new AccountsViewModel(App.FinanceService, App.DialogService);
+        ViewModel = App.Services.CreateAccountsViewModel();
     }
 
     private async void OnEditClicked(object sender, RoutedEventArgs e)

@@ -1,5 +1,5 @@
-using PersonalFinance.Data;
-using PersonalFinance.Services;
+using AtomFinance.WinUI.Data;
+using AtomFinance.WinUI.Services;
 
 namespace PersonalFinance.Tests.Shared;
 

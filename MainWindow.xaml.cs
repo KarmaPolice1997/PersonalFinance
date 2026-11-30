@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using AtomFinance.WinUI.Helpers;
+using AtomFinance.WinUI.Services;
 using AtomFinance.WinUI.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
@@ -20,16 +21,18 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
 
+    private readonly AppServices _services;
     private double _lastScale;
     private bool _xamlRootSubscribed;
     private DateTime _lastObservedDate = DateTime.Today;
     private readonly DispatcherQueueTimer _dateCheckTimer;
     private UpdateInfo? _pendingUpdate;
 
-    public ShellViewModel ViewModel => App.ShellViewModel;
+    public ShellViewModel ViewModel => _services.ShellViewModel;
 
-    public MainWindow()
+    public MainWindow(AppServices services)
     {
+        _services = services;
         InitializeComponent();
 
         ExtendsContentIntoTitleBar = true;
@@ -99,11 +102,11 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            await App.UpdateService.DownloadAndApplyAsync(
+            await _services.UpdateService.DownloadAndApplyAsync(
                 _pendingUpdate,
                 progress => DispatcherQueue.TryEnqueue(() => UpdateInfoBar.Message = $"Đang tải bản cập nhật... {progress}%"),
-                App.ShutdownResources,
-                App.ResumeResources);
+                _services.ShutdownResources,
+                _services.ResumeResources);
         }
         catch (Exception ex)
         {
@@ -121,7 +124,7 @@ public sealed partial class MainWindow : Window
         if (today != _lastObservedDate)
         {
             _lastObservedDate = today;
-            App.FinanceService.NotifyDataChanged();
+            _services.FinanceService.NotifyDataChanged();
         }
     }
 

@@ -1,5 +1,4 @@
 using Microsoft.UI.Xaml;
-using PersonalFinance.Services;
 
 namespace AtomFinance.WinUI.Services;
 

@@ -1,6 +1,6 @@
 using System.Globalization;
-using PersonalFinance.Data;
-using PersonalFinance.Models;
+using AtomFinance.WinUI.Data;
+using AtomFinance.WinUI.Models;
 using PersonalFinance.Tests.Shared;
 using Xunit;
 

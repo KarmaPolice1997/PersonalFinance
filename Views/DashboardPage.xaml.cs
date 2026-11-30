@@ -21,7 +21,7 @@ public sealed partial class DashboardPage : Page
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
 
-        ViewModel = new DashboardViewModel(App.FinanceService, App.DialogService, App.ShellViewModel);
+        ViewModel = App.Services.CreateDashboardViewModel();
         ApplyLayout();
 
         ViewModel.WeeklyActivityUpdated += (_, _) =>

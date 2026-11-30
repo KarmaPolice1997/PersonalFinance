@@ -1,10 +1,7 @@
 ﻿using System.Runtime.InteropServices;
-using Microsoft.UI.Xaml;
-using PersonalFinance.Data;
-using PersonalFinance.Services;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Services;
-using AtomFinance.WinUI.ViewModels;
+using Microsoft.UI.Xaml;
 
 namespace AtomFinance.WinUI;
 
@@ -17,16 +14,9 @@ public partial class App : Application
     private static extern int MessageBoxW(nint hWnd, string lpText, string lpCaption, uint uType);
 
     private Window? _window;
-    private static SqliteDatabase? _sqliteDatabase;
-    private static int _resourcesShutDown;
     private int _isShowingUnhandledDialog;
 
-    public static Window? MainWindowInstance => ((App)Current)._window;
-    public static IFinanceService FinanceService { get; private set; } = null!;
-    public static ThemeService ThemeService { get; private set; } = null!;
-    public static IDialogService DialogService { get; private set; } = null!;
-    public static ShellViewModel ShellViewModel { get; private set; } = null!;
-    public static UpdateService UpdateService { get; private set; } = null!;
+    public static AppServices Services { get; private set; } = null!;
 
     public App()
     {
@@ -39,17 +29,12 @@ public partial class App : Application
     {
         try
         {
-            _sqliteDatabase = new SqliteDatabase();
-            FinanceService = new FinanceService(_sqliteDatabase);
-            ThemeService = new ThemeService(FinanceService);
-            DialogService = new DialogService(FinanceService);
-            ShellViewModel = new ShellViewModel(ThemeService);
-            UpdateService = new UpdateService();
+            Services = new AppServices();
         }
         catch (Exception ex)
         {
             ErrorLog.Log("Startup", ex);
-            string dbPath = _sqliteDatabase?.DatabasePath ?? Path.Combine(
+            string dbPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "AtomFinance",
                 "personal_finance.db");
@@ -63,39 +48,22 @@ public partial class App : Application
             return;
         }
 
-        _window = new MainWindow();
-        _window.Closed += (s, e) => ShutdownResources();
-        ThemeService.Initialize(_window);
+        _window = new MainWindow(Services);
+        _window.Closed += (_, _) => Services.ShutdownResources();
+        Services.AttachWindow(_window);
         _window.Activate();
 
         _ = CheckForUpdatesOnStartupAsync();
     }
 
-    public static void ShutdownResources()
-    {
-        if (Interlocked.Exchange(ref _resourcesShutDown, 1) != 0)
-            return;
-
-        _sqliteDatabase?.Dispose();
-    }
-
-    /// <summary>
-    /// Undoes <see cref="ShutdownResources"/> when an update restart fails and the app keeps running,
-    /// so closing the window still shuts down cleanly. The database reopens by itself on its next query.
-    /// </summary>
-    public static void ResumeResources()
-    {
-        Interlocked.Exchange(ref _resourcesShutDown, 0);
-    }
-
     private async Task CheckForUpdatesOnStartupAsync()
     {
-        if (!UpdateService.IsInstalled)
+        if (!Services.UpdateService.IsInstalled)
             return;
 
         try
         {
-            var update = await UpdateService.CheckForUpdatesAsync();
+            var update = await Services.UpdateService.CheckForUpdatesAsync();
             if (update == null)
                 return;
 
@@ -123,7 +91,7 @@ public partial class App : Application
         e.Handled = true;
 
         var dispatcher = _window?.DispatcherQueue;
-        if (dispatcher == null || DialogService == null)
+        if (dispatcher == null || Services == null)
             return;
 
         if (Interlocked.CompareExchange(ref _isShowingUnhandledDialog, 1, 0) != 0)
@@ -133,7 +101,7 @@ public partial class App : Application
         {
             try
             {
-                await DialogService.ShowMessageAsync(
+                await Services.DialogService.ShowMessageAsync(
                     "Đã xảy ra lỗi không mong muốn",
                     $"{e.Exception.Message}\n\nChi tiết lỗi đã được ghi lại tại:\n{ErrorLog.LogFilePath}");
             }
