@@ -339,4 +339,58 @@ public class SqliteDatabaseTests
             if (File.Exists(incompleteBackup)) File.Delete(incompleteBackup);
         }
     }
+
+    [Fact]
+    public void RestoreDatabase_WithMismatchedTableSchema_ThrowsAndPreservesOriginalData()
+    {
+        using var primary = new TestDatabase();
+        using var mismatched = new TestDatabase();
+        mismatched.Db.ExecuteNonQuery("DROP TABLE accounts; CREATE TABLE accounts (id TEXT PRIMARY KEY, wrong_col TEXT);");
+
+        string mismatchedBackup = Path.Combine(Path.GetTempPath(), $"atomfinance_mismatch_{Guid.NewGuid():N}.db");
+        try
+        {
+            mismatched.Db.BackupDatabase(mismatchedBackup);
+            Assert.Throws<InvalidOperationException>(() => primary.Service.RestoreDatabase(mismatchedBackup));
+            Assert.Equal(4, primary.Db.GetAccounts().Count);
+            Assert.False(File.Exists(primary.DatabasePath + ".restore-tmp"));
+        }
+        finally
+        {
+            if (File.Exists(mismatchedBackup)) File.Delete(mismatchedBackup);
+        }
+    }
+
+    [Fact]
+    public void RecalculateBalances_WithTransferTransactions_DebitsSourceAndCreditsDestination()
+    {
+        using var testDb = new TestDatabase();
+
+        decimal beforeCash = testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance;
+        decimal beforeBank = testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance;
+
+        var transfer = new Transaction
+        {
+            Id = "tx_transfer_test",
+            TransactionDate = DateTime.Today,
+            Amount = 500_000m,
+            Type = TransactionType.Transfer,
+            SourceAccountId = "acc_bank",
+            DestinationAccountId = "acc_cash",
+            Note = "Rút tiền test"
+        };
+
+        testDb.Db.InsertTransaction(transfer);
+        Assert.Equal(beforeBank - 500_000m, testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance);
+        Assert.Equal(beforeCash + 500_000m, testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance);
+
+        transfer.Amount = 750_000m;
+        testDb.Db.UpdateTransaction(transfer);
+        Assert.Equal(beforeBank - 750_000m, testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance);
+        Assert.Equal(beforeCash + 750_000m, testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance);
+
+        testDb.Db.DeleteTransaction(transfer.Id);
+        Assert.Equal(beforeBank, testDb.Db.GetAccounts().Single(a => a.Id == "acc_bank").CurrentBalance);
+        Assert.Equal(beforeCash, testDb.Db.GetAccounts().Single(a => a.Id == "acc_cash").CurrentBalance);
+    }
 }

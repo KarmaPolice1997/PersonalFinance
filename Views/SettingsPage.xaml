@@ -80,7 +80,7 @@
                         <Grid Margin="0,4,0,0">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Động cơ lưu trữ" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
-                                <TextBlock Text="Native Windows SQLite3 (winsqlite3.dll) — Zero Dependency"
+                                <TextBlock Text="Microsoft.Data.Sqlite.Core (winsqlite3.dll) — Zero Native Dependency"
                                            FontSize="13"
                                            Foreground="{ThemeResource TextPrimaryBrush}"
                                            TextWrapping="Wrap"/>

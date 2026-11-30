@@ -38,7 +38,6 @@ public class FinanceService : IFinanceService
             throw new ArgumentException("Tên tài khoản không được để trống.");
 
         _db.UpdateAccount(a);
-        _db.RecalculateBalances();
         DataChanged?.Invoke(this, EventArgs.Empty);
     }
 

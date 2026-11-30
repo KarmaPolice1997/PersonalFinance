@@ -1,70 +1,21 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using PersonalFinance.Models;
 
 namespace PersonalFinance.Data;
 
 public class SqliteDatabase : IDisposable
 {
-    private const string DllName = "winsqlite3.dll";
-    private const int SQLITE_OK = 0;
-    private const int SQLITE_ROW = 100;
-    private const int SQLITE_DONE = 101;
-    private const int SQLITE_OPEN_READONLY = 0x00000001;
-    private static readonly IntPtr SQLITE_TRANSIENT = new IntPtr(-1);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_open16", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_open16([MarshalAs(UnmanagedType.LPWStr)] string filename, out IntPtr db);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_open_v2(byte[] filenameUtf8, out IntPtr db, int flags, IntPtr zVfs);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_close", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_close(IntPtr db);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_exec", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_exec(IntPtr db, byte[] sql, IntPtr callback, IntPtr arg, out IntPtr errMsg);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_prepare16_v2", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_prepare16_v2(IntPtr db, [MarshalAs(UnmanagedType.LPWStr)] string zSql, int nByte, out IntPtr ppStmt, IntPtr pzTail);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_step(IntPtr pStmt);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_finalize(IntPtr pStmt);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_bind_text16", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_bind_text16(IntPtr pStmt, int index, [MarshalAs(UnmanagedType.LPWStr)] string val, int nByte, IntPtr destructor);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_bind_double", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_bind_double(IntPtr pStmt, int index, double val);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_bind_int", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_bind_int(IntPtr pStmt, int index, int val);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_bind_null", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_bind_null(IntPtr pStmt, int index);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_column_text16", CallingConvention = CallingConvention.Winapi)]
-    private static extern IntPtr sqlite3_column_text16(IntPtr pStmt, int col);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_column_double", CallingConvention = CallingConvention.Winapi)]
-    private static extern double sqlite3_column_double(IntPtr pStmt, int col);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_column_int", CallingConvention = CallingConvention.Winapi)]
-    private static extern int sqlite3_column_int(IntPtr pStmt, int col);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_errmsg16", CallingConvention = CallingConvention.Winapi)]
-    private static extern IntPtr sqlite3_errmsg16(IntPtr db);
-
-    [DllImport(DllName, EntryPoint = "sqlite3_free", CallingConvention = CallingConvention.Winapi)]
-    private static extern void sqlite3_free(IntPtr ptr);
-
-    private IntPtr _db = IntPtr.Zero;
     private readonly string _dbPath;
+    private readonly string _connectionString;
+    private SqliteConnection? _connection;
+
+    static SqliteDatabase()
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+    }
 
     public string DatabasePath => _dbPath;
 
@@ -98,6 +49,14 @@ public class SqliteDatabase : IDisposable
             _dbPath = defaultDbPath;
         }
 
+        // Disable pooling so Close() releases file handles immediately on Windows for backup/restore/test cleanup.
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = _dbPath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Pooling = false
+        }.ToString();
+
         Open();
         InitializeSchema();
         SeedIfEmpty();
@@ -105,129 +64,133 @@ public class SqliteDatabase : IDisposable
 
     private void Open()
     {
-        if (_db != IntPtr.Zero) return;
-        int rc = sqlite3_open16(_dbPath, out _db);
-        if (rc != SQLITE_OK)
+        if (_connection != null) return;
+
+        var conn = new SqliteConnection(_connectionString);
+        try
         {
-            string message = _db != IntPtr.Zero
-                ? GetLastErrorMessage()
-                : $"Mã lỗi SQLite {rc}";
-            if (_db != IntPtr.Zero)
-            {
-                sqlite3_close(_db);
-                _db = IntPtr.Zero;
-            }
-            throw new InvalidOperationException($"Khong the mo co so du lieu SQLite: {message}");
+            conn.Open();
+            _connection = conn;
+        }
+        catch (SqliteException ex)
+        {
+            conn.Dispose();
+            throw new InvalidOperationException($"Không thể mở cơ sở dữ liệu SQLite: {ex.Message}", ex);
         }
     }
 
     public void Close()
     {
-        if (_db != IntPtr.Zero)
+        if (_connection != null)
         {
-            sqlite3_close(_db);
-            _db = IntPtr.Zero;
+            _connection.Close();
+            _connection.Dispose();
+            _connection = null;
         }
     }
 
-    private string GetLastErrorMessage()
-    {
-        if (_db == IntPtr.Zero) return "Co so du lieu chua duoc khoi tao.";
-        var ptr = sqlite3_errmsg16(_db);
-        return Marshal.PtrToStringUni(ptr) ?? "Loi khong xac dinh";
-    }
-
-    private void BindText(IntPtr stmt, int index, string? value)
-    {
-        int rc = value is null
-            ? sqlite3_bind_null(stmt, index)
-            : sqlite3_bind_text16(stmt, index, value, -1, SQLITE_TRANSIENT);
-        if (rc != SQLITE_OK)
-        {
-            throw new InvalidOperationException($"Lỗi gán tham số văn bản tại vị trí {index} (mã {rc}): {GetLastErrorMessage()}");
-        }
-    }
-
-    private void BindInt(IntPtr stmt, int index, int value)
-    {
-        int rc = sqlite3_bind_int(stmt, index, value);
-        if (rc != SQLITE_OK)
-        {
-            throw new InvalidOperationException($"Lỗi gán tham số số nguyên tại vị trí {index} (mã {rc}): {GetLastErrorMessage()}");
-        }
-    }
-
-    private void BindDouble(IntPtr stmt, int index, double value)
-    {
-        int rc = sqlite3_bind_double(stmt, index, value);
-        if (rc != SQLITE_OK)
-        {
-            throw new InvalidOperationException($"Lỗi gán tham số số thực tại vị trí {index} (mã {rc}): {GetLastErrorMessage()}");
-        }
-    }
-
-    private void StepOrThrow(IntPtr stmt)
-    {
-        int rc = sqlite3_step(stmt);
-        if (rc != SQLITE_DONE && rc != SQLITE_ROW)
-        {
-            throw new InvalidOperationException($"Lỗi thực thi SQLite (mã {rc}): {GetLastErrorMessage()}");
-        }
-    }
-
-    public int ExecuteScalarInt(string sql)
+    private SqliteConnection RequireOpenConnection()
     {
         Open();
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK)
+        return _connection!;
+    }
+
+    private static void BindParameters(SqliteCommand cmd, (string Name, object? Value)[] parameters)
+    {
+        foreach (var (name, value) in parameters)
         {
-            throw new InvalidOperationException($"Lỗi chuẩn bị truy vấn SQL (mã {rc}): {GetLastErrorMessage()}");
+            cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
         }
+    }
+
+    private int Execute(string sql, SqliteTransaction? tx = null, params (string Name, object? Value)[] parameters)
+    {
+        var conn = tx?.Connection ?? RequireOpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        BindParameters(cmd, parameters);
+        try
+        {
+            return cmd.ExecuteNonQuery();
+        }
+        catch (SqliteException ex)
+        {
+            throw new InvalidOperationException($"Lỗi thực thi SQL: {ex.Message}\nQuery: {sql}", ex);
+        }
+    }
+
+    public void ExecuteNonQuery(string sql) => Execute(sql);
+
+    public int ExecuteScalarInt(string sql) => ExecuteScalarInt(sql, null);
+
+    private int ExecuteScalarInt(string sql, SqliteTransaction? tx, params (string Name, object? Value)[] parameters)
+    {
+        var conn = tx?.Connection ?? RequireOpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        BindParameters(cmd, parameters);
+        try
+        {
+            object? result = cmd.ExecuteScalar();
+            return result is null or DBNull ? 0 : Convert.ToInt32(result, CultureInfo.InvariantCulture);
+        }
+        catch (SqliteException ex)
+        {
+            throw new InvalidOperationException($"Lỗi thực thi SQL: {ex.Message}\nQuery: {sql}", ex);
+        }
+    }
+
+    private List<T> Query<T>(string sql, Func<SqliteDataReader, T> map, SqliteTransaction? tx = null, params (string Name, object? Value)[] parameters)
+    {
+        var conn = tx?.Connection ?? RequireOpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        BindParameters(cmd, parameters);
 
         try
         {
-            int stepRc = sqlite3_step(stmt);
-            if (stepRc == SQLITE_ROW)
+            var list = new List<T>();
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
             {
-                return sqlite3_column_int(stmt, 0);
+                list.Add(map(reader));
             }
-            if (stepRc == SQLITE_DONE)
-            {
-                return 0;
-            }
-            throw new InvalidOperationException($"Lỗi thực thi SQLite (mã {stepRc}): {GetLastErrorMessage()}");
+            return list;
         }
-        finally
+        catch (SqliteException ex)
         {
-            sqlite3_finalize(stmt);
+            throw new InvalidOperationException($"Lỗi truy vấn SQL: {ex.Message}\nQuery: {sql}", ex);
         }
     }
 
-    public void ExecuteNonQuery(string sql)
+    private void RunInTransaction(Action<SqliteTransaction> action)
     {
-        Open();
-        byte[] utf8 = Encoding.UTF8.GetBytes(sql + "\0");
-        int rc = sqlite3_exec(_db, utf8, IntPtr.Zero, IntPtr.Zero, out var errMsgPtr);
+        var conn = RequireOpenConnection();
+        using var tx = conn.BeginTransaction();
         try
         {
-            if (rc != SQLITE_OK)
-            {
-                string err = errMsgPtr != IntPtr.Zero ? Marshal.PtrToStringAnsi(errMsgPtr) ?? "Loi SQL" : GetLastErrorMessage();
-                throw new InvalidOperationException($"Loi thuc thi SQL: {err}\nQuery: {sql}");
-            }
+            action(tx);
+            tx.Commit();
         }
-        finally
+        catch
         {
-            if (errMsgPtr != IntPtr.Zero)
-            {
-                sqlite3_free(errMsgPtr);
-            }
+            tx.Rollback();
+            throw;
         }
     }
+
+    private static string? GetNullableString(SqliteDataReader reader, int ordinal) =>
+        reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+
+    private static decimal GetRoundedDecimal(SqliteDataReader reader, int ordinal) =>
+        Math.Round((decimal)reader.GetDouble(ordinal), 2, MidpointRounding.AwayFromZero);
 
     private void InitializeSchema()
     {
-        string ddl = @"
+        const string ddl = @"
             CREATE TABLE IF NOT EXISTS accounts (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
@@ -260,15 +223,13 @@ public class SqliteDatabase : IDisposable
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
-            );
-        ";
-        ExecuteNonQuery(ddl);
+            );";
+        Execute(ddl);
     }
 
     private void SeedIfEmpty()
     {
-        int version = ExecuteScalarInt("PRAGMA user_version;");
-        if (version >= 1) return;
+        if (ExecuteScalarInt("PRAGMA user_version;") >= 1) return;
 
         bool hasExistingData =
             ExecuteScalarInt("SELECT EXISTS(SELECT 1 FROM accounts LIMIT 1);") != 0 ||
@@ -278,523 +239,309 @@ public class SqliteDatabase : IDisposable
 
         if (hasExistingData)
         {
-            ExecuteNonQuery("PRAGMA user_version = 1;");
+            Execute("PRAGMA user_version = 1;");
             return;
         }
 
-        ExecuteNonQuery("BEGIN TRANSACTION;");
-        try
+        RunInTransaction(tx =>
         {
-            // Seed default accounts
-            InsertAccount(new Account { Id = "acc_cash", Name = "Ví tiền mặt", Type = AccountType.Cash, InitialBalance = 3000000, CurrentBalance = 3000000, Description = "Tiêu dùng hằng ngày" });
-            InsertAccount(new Account { Id = "acc_bank", Name = "Ngân hàng Vietcombank", Type = AccountType.Bank, InitialBalance = 25000000, CurrentBalance = 25000000, Description = "Nhận lương & Thanh toán" });
-            InsertAccount(new Account { Id = "acc_momo", Name = "Ví MoMo", Type = AccountType.EWallet, InitialBalance = 1500000, CurrentBalance = 1500000, Description = "Thanh toán hoá đơn" });
-            InsertAccount(new Account { Id = "acc_save", Name = "Sổ tiết kiệm", Type = AccountType.Savings, InitialBalance = 50000000, CurrentBalance = 50000000, Description = "Quỹ dự phòng dài hạn" });
+            Account[] accounts =
+            [
+                new() { Id = "acc_cash", Name = "Ví tiền mặt", Type = AccountType.Cash, InitialBalance = 3000000, CurrentBalance = 3000000, Description = "Tiêu dùng hằng ngày" },
+                new() { Id = "acc_bank", Name = "Ngân hàng Vietcombank", Type = AccountType.Bank, InitialBalance = 25000000, CurrentBalance = 25000000, Description = "Nhận lương & Thanh toán" },
+                new() { Id = "acc_momo", Name = "Ví MoMo", Type = AccountType.EWallet, InitialBalance = 1500000, CurrentBalance = 1500000, Description = "Thanh toán hoá đơn" },
+                new() { Id = "acc_save", Name = "Sổ tiết kiệm", Type = AccountType.Savings, InitialBalance = 50000000, CurrentBalance = 50000000, Description = "Quỹ dự phòng dài hạn" }
+            ];
+            foreach (var a in accounts) InsertAccountCore(a, tx);
 
-            // Seed default categories
-            InsertCategory(new Category { Id = "cat_food", Name = "Ăn uống & Cà phê", Type = TransactionType.Expense, Description = "Bữa ăn, tiệc tùng, cà phê" });
-            InsertCategory(new Category { Id = "cat_rent", Name = "Tiền nhà & Điện nước", Type = TransactionType.Expense, Description = "Sinh hoạt phí cố định" });
-            InsertCategory(new Category { Id = "cat_trans", Name = "Xăng xe & Đi lại", Type = TransactionType.Expense, Description = "Bảo dưỡng, đổ xăng, xe công nghệ" });
-            InsertCategory(new Category { Id = "cat_shop", Name = "Mua sắm cá nhân", Type = TransactionType.Expense, Description = "Quần áo, đồ dùng gia đình" });
-            InsertCategory(new Category { Id = "cat_health", Name = "Y tế & Sức khỏe", Type = TransactionType.Expense, Description = "Thuốc men, khám sức khỏe" });
+            Category[] categories =
+            [
+                new() { Id = "cat_food", Name = "Ăn uống & Cà phê", Type = TransactionType.Expense, Description = "Bữa ăn, tiệc tùng, cà phê" },
+                new() { Id = "cat_rent", Name = "Tiền nhà & Điện nước", Type = TransactionType.Expense, Description = "Sinh hoạt phí cố định" },
+                new() { Id = "cat_trans", Name = "Xăng xe & Đi lại", Type = TransactionType.Expense, Description = "Bảo dưỡng, đổ xăng, xe công nghệ" },
+                new() { Id = "cat_shop", Name = "Mua sắm cá nhân", Type = TransactionType.Expense, Description = "Quần áo, đồ dùng gia đình" },
+                new() { Id = "cat_health", Name = "Y tế & Sức khỏe", Type = TransactionType.Expense, Description = "Thuốc men, khám sức khỏe" },
+                new() { Id = "cat_salary", Name = "Lương hàng tháng", Type = TransactionType.Income, Description = "Thu nhập chính" },
+                new() { Id = "cat_bonus", Name = "Thưởng & Dự án", Type = TransactionType.Income, Description = "Thu nhập ngoài giờ" },
+                new() { Id = "cat_invest", Name = "Lãi suất & Đầu tư", Type = TransactionType.Income, Description = "Cổ tức, lãi ngân hàng" }
+            ];
+            foreach (var c in categories) InsertCategoryCore(c, tx);
 
-            InsertCategory(new Category { Id = "cat_salary", Name = "Lương hàng tháng", Type = TransactionType.Income, Description = "Thu nhập chính" });
-            InsertCategory(new Category { Id = "cat_bonus", Name = "Thưởng & Dự án", Type = TransactionType.Income, Description = "Thu nhập ngoài giờ" });
-            InsertCategory(new Category { Id = "cat_invest", Name = "Lãi suất & Đầu tư", Type = TransactionType.Income, Description = "Cổ tức, lãi ngân hàng" });
-
-            // Seed transactions
             DateTime today = DateTime.Today;
-            InsertTransaction(new Transaction { Id = "tx_1", TransactionDate = today.AddDays(-5), Amount = 20000000, Type = TransactionType.Income, CategoryId = "cat_salary", SourceAccountId = "acc_bank", Note = "Lương công ty" }, recalculate: false);
-            InsertTransaction(new Transaction { Id = "tx_2", TransactionDate = today.AddDays(-4), Amount = 4500000, Type = TransactionType.Expense, CategoryId = "cat_rent", SourceAccountId = "acc_bank", Note = "Tiền nhà tháng" }, recalculate: false);
-            InsertTransaction(new Transaction { Id = "tx_3", TransactionDate = today.AddDays(-3), Amount = 1000000, Type = TransactionType.Transfer, SourceAccountId = "acc_bank", DestinationAccountId = "acc_cash", Note = "Rút tiền mặt chi tiêu" }, recalculate: false);
-            InsertTransaction(new Transaction { Id = "tx_4", TransactionDate = today.AddDays(-2), Amount = 250000, Type = TransactionType.Expense, CategoryId = "cat_food", SourceAccountId = "acc_cash", Note = "Ăn trưa bạn bè" }, recalculate: false);
-            InsertTransaction(new Transaction { Id = "tx_5", TransactionDate = today.AddDays(-1), Amount = 80000, Type = TransactionType.Expense, CategoryId = "cat_trans", SourceAccountId = "acc_cash", Note = "Đổ xăng xe máy" }, recalculate: false);
+            Transaction[] transactions =
+            [
+                new() { Id = "tx_1", TransactionDate = today.AddDays(-5), Amount = 20000000, Type = TransactionType.Income, CategoryId = "cat_salary", SourceAccountId = "acc_bank", Note = "Lương công ty" },
+                new() { Id = "tx_2", TransactionDate = today.AddDays(-4), Amount = 4500000, Type = TransactionType.Expense, CategoryId = "cat_rent", SourceAccountId = "acc_bank", Note = "Tiền nhà tháng" },
+                new() { Id = "tx_3", TransactionDate = today.AddDays(-3), Amount = 1000000, Type = TransactionType.Transfer, SourceAccountId = "acc_bank", DestinationAccountId = "acc_cash", Note = "Rút tiền mặt chi tiêu" },
+                new() { Id = "tx_4", TransactionDate = today.AddDays(-2), Amount = 250000, Type = TransactionType.Expense, CategoryId = "cat_food", SourceAccountId = "acc_cash", Note = "Ăn trưa bạn bè" },
+                new() { Id = "tx_5", TransactionDate = today.AddDays(-1), Amount = 80000, Type = TransactionType.Expense, CategoryId = "cat_trans", SourceAccountId = "acc_cash", Note = "Đổ xăng xe máy" }
+            ];
+            foreach (var t in transactions) InsertTransactionCore(t, tx);
 
-            RecalculateBalances(useTransaction: false);
-            ExecuteNonQuery("PRAGMA user_version = 1;");
-            ExecuteNonQuery("COMMIT;");
-        }
-        catch
-        {
-            try
-            {
-                ExecuteNonQuery("ROLLBACK;");
-            }
-            catch
-            {
-                // Ignore rollback failure when no active transaction remains
-            }
-            throw;
-        }
+            RecalculateBalancesInternal(tx);
+            Execute("PRAGMA user_version = 1;", tx);
+        });
     }
 
     #region Accounts CRUD
-    public List<Account> GetAccounts()
+    public List<Account> GetAccounts() => GetAccounts(null);
+
+    private List<Account> GetAccounts(SqliteTransaction? tx) => Query(
+        "SELECT id, name, type, initial_balance, current_balance, currency, description FROM accounts ORDER BY name;",
+        r => new Account
+        {
+            Id = r.GetString(0),
+            Name = r.GetString(1),
+            Type = (AccountType)r.GetInt32(2),
+            InitialBalance = GetRoundedDecimal(r, 3),
+            CurrentBalance = GetRoundedDecimal(r, 4),
+            Currency = GetNullableString(r, 5) ?? "VND",
+            Description = GetNullableString(r, 6) ?? string.Empty
+        },
+        tx);
+
+    public void InsertAccount(Account a) => InsertAccountCore(a, null);
+
+    private void InsertAccountCore(Account a, SqliteTransaction? tx) => Execute(
+        "INSERT INTO accounts (id, name, type, initial_balance, current_balance, currency, description) VALUES ($id, $name, $type, $init, $curr, $cur, $desc);",
+        tx,
+        ("$id", a.Id),
+        ("$name", a.Name),
+        ("$type", (int)a.Type),
+        ("$init", (double)a.InitialBalance),
+        ("$curr", (double)a.CurrentBalance),
+        ("$cur", a.Currency),
+        ("$desc", a.Description));
+
+    public void UpdateAccount(Account a) => RunInTransaction(tx =>
     {
-        Open();
-        var list = new List<Account>();
-        string sql = "SELECT id, name, type, initial_balance, current_balance, currency, description FROM accounts ORDER BY name;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) return list;
-
-        try
-        {
-            while (sqlite3_step(stmt) == SQLITE_ROW)
-            {
-                list.Add(new Account
-                {
-                    Id = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 0)) ?? "",
-                    Name = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 1)) ?? "",
-                    Type = (AccountType)sqlite3_column_int(stmt, 2),
-                    InitialBalance = Math.Round((decimal)sqlite3_column_double(stmt, 3), 2, MidpointRounding.AwayFromZero),
-                    CurrentBalance = Math.Round((decimal)sqlite3_column_double(stmt, 4), 2, MidpointRounding.AwayFromZero),
-                    Currency = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 5)) ?? "VND",
-                    Description = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 6)) ?? ""
-                });
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-        return list;
-    }
-
-    public void InsertAccount(Account a)
-    {
-        Open();
-        string sql = "INSERT INTO accounts (id, name, type, initial_balance, current_balance, currency, description) VALUES (?, ?, ?, ?, ?, ?, ?);";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, a.Id);
-            BindText(stmt, 2, a.Name);
-            BindInt(stmt, 3, (int)a.Type);
-            BindDouble(stmt, 4, (double)a.InitialBalance);
-            BindDouble(stmt, 5, (double)a.CurrentBalance);
-            BindText(stmt, 6, a.Currency);
-            BindText(stmt, 7, a.Description);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-    }
-
-    public void UpdateAccount(Account a)
-    {
-        Open();
-        string sql = "UPDATE accounts SET name = ?, type = ?, initial_balance = ?, currency = ?, description = ? WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, a.Name);
-            BindInt(stmt, 2, (int)a.Type);
-            BindDouble(stmt, 3, (double)a.InitialBalance);
-            BindText(stmt, 4, a.Currency);
-            BindText(stmt, 5, a.Description);
-            BindText(stmt, 6, a.Id);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-    }
+        Execute(
+            "UPDATE accounts SET name = $name, type = $type, initial_balance = $init, currency = $cur, description = $desc WHERE id = $id;",
+            tx,
+            ("$name", a.Name),
+            ("$type", (int)a.Type),
+            ("$init", (double)a.InitialBalance),
+            ("$cur", a.Currency),
+            ("$desc", a.Description),
+            ("$id", a.Id));
+        RecalculateBalancesInternal(tx);
+    });
 
     public bool DeleteAccount(string id, out string error)
     {
-        Open();
-        // Check if transactions exist using lightweight LIMIT 1 query
-        const string checkSql = "SELECT 1 FROM transactions WHERE source_account_id = ? OR dest_account_id = ? LIMIT 1;";
-        int checkRc = sqlite3_prepare16_v2(_db, checkSql, -1, out var checkStmt, IntPtr.Zero);
-        if (checkRc != SQLITE_OK)
+        int hasTx = ExecuteScalarInt(
+            "SELECT EXISTS(SELECT 1 FROM transactions WHERE source_account_id = $id OR dest_account_id = $id LIMIT 1);",
+            null,
+            ("$id", id));
+        if (hasTx != 0)
         {
-            error = GetLastErrorMessage();
+            error = "Không thể xóa tài khoản/ví đang có giao dịch phát sinh. Hãy xóa các giao dịch liên quan trước.";
             return false;
         }
 
-        try
-        {
-            BindText(checkStmt, 1, id);
-            BindText(checkStmt, 2, id);
-            if (sqlite3_step(checkStmt) == SQLITE_ROW)
-            {
-                error = "Không thể xóa tài khoản/ví đang có giao dịch phát sinh. Hãy xóa các giao dịch liên quan trước.";
-                return false;
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(checkStmt);
-        }
-
-        string sql = "DELETE FROM accounts WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK)
-        {
-            error = GetLastErrorMessage();
-            return false;
-        }
-
-        try
-        {
-            BindText(stmt, 1, id);
-            StepOrThrow(stmt);
-            error = string.Empty;
-            return true;
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
+        Execute("DELETE FROM accounts WHERE id = $id;", null, ("$id", id));
+        error = string.Empty;
+        return true;
     }
     #endregion
 
     #region Categories CRUD
     public List<Category> GetCategories(TransactionType? type = null)
     {
-        Open();
-        var list = new List<Category>();
         string sql = type.HasValue
-            ? "SELECT id, name, type, description FROM categories WHERE type = ? ORDER BY name;"
+            ? "SELECT id, name, type, description FROM categories WHERE type = $type ORDER BY name;"
             : "SELECT id, name, type, description FROM categories ORDER BY name;";
+        (string, object?)[] parameters = type.HasValue ? [("$type", (int)type.Value)] : [];
 
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) return list;
-
-        try
+        return Query(sql, r => new Category
         {
-            if (type.HasValue)
-            {
-                BindInt(stmt, 1, (int)type.Value);
-            }
-
-            while (sqlite3_step(stmt) == SQLITE_ROW)
-            {
-                list.Add(new Category
-                {
-                    Id = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 0)) ?? "",
-                    Name = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 1)) ?? "",
-                    Type = (TransactionType)sqlite3_column_int(stmt, 2),
-                    Description = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 3)) ?? ""
-                });
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-        return list;
+            Id = r.GetString(0),
+            Name = r.GetString(1),
+            Type = (TransactionType)r.GetInt32(2),
+            Description = GetNullableString(r, 3) ?? string.Empty
+        }, null, parameters);
     }
 
-    public void InsertCategory(Category c)
-    {
-        Open();
-        string sql = "INSERT INTO categories (id, name, type, description) VALUES (?, ?, ?, ?);";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
+    public void InsertCategory(Category c) => InsertCategoryCore(c, null);
 
-        try
-        {
-            BindText(stmt, 1, c.Id);
-            BindText(stmt, 2, c.Name);
-            BindInt(stmt, 3, (int)c.Type);
-            BindText(stmt, 4, c.Description);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-    }
+    private void InsertCategoryCore(Category c, SqliteTransaction? tx) => Execute(
+        "INSERT INTO categories (id, name, type, description) VALUES ($id, $name, $type, $desc);",
+        tx,
+        ("$id", c.Id),
+        ("$name", c.Name),
+        ("$type", (int)c.Type),
+        ("$desc", c.Description));
 
-    public void UpdateCategory(Category c)
-    {
-        Open();
-        string sql = "UPDATE categories SET name = ?, type = ?, description = ? WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, c.Name);
-            BindInt(stmt, 2, (int)c.Type);
-            BindText(stmt, 3, c.Description);
-            BindText(stmt, 4, c.Id);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-    }
+    public void UpdateCategory(Category c) => Execute(
+        "UPDATE categories SET name = $name, type = $type, description = $desc WHERE id = $id;",
+        null,
+        ("$name", c.Name),
+        ("$type", (int)c.Type),
+        ("$desc", c.Description),
+        ("$id", c.Id));
 
     public bool DeleteCategory(string id, out string error)
     {
-        Open();
-        const string checkSql = "SELECT 1 FROM transactions WHERE category_id = ? LIMIT 1;";
-        int checkRc = sqlite3_prepare16_v2(_db, checkSql, -1, out var checkStmt, IntPtr.Zero);
-        if (checkRc != SQLITE_OK)
+        int hasTx = ExecuteScalarInt(
+            "SELECT EXISTS(SELECT 1 FROM transactions WHERE category_id = $id LIMIT 1);",
+            null,
+            ("$id", id));
+        if (hasTx != 0)
         {
-            error = GetLastErrorMessage();
+            error = "Không thể xóa danh mục đang có giao dịch liên kết.";
             return false;
         }
 
-        try
-        {
-            BindText(checkStmt, 1, id);
-            if (sqlite3_step(checkStmt) == SQLITE_ROW)
-            {
-                error = "Không thể xóa danh mục đang có giao dịch liên kết.";
-                return false;
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(checkStmt);
-        }
-
-        string sql = "DELETE FROM categories WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK)
-        {
-            error = GetLastErrorMessage();
-            return false;
-        }
-
-        try
-        {
-            BindText(stmt, 1, id);
-            StepOrThrow(stmt);
-            error = string.Empty;
-            return true;
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
+        Execute("DELETE FROM categories WHERE id = $id;", null, ("$id", id));
+        error = string.Empty;
+        return true;
     }
     #endregion
 
     private static DateTime ParseStoredDate(string raw, string rowId, string columnName, DateTime fallback, string exactFormat)
     {
         if (DateTime.TryParseExact(raw, exactFormat, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var exact))
-        {
             return exact;
-        }
         if (DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var inv))
-        {
             return inv;
-        }
         if (DateTime.TryParse(raw, CultureInfo.CurrentCulture, DateTimeStyles.None, out var local))
-        {
             return local;
-        }
 
         Debug.WriteLine($"[SqliteDatabase] Could not parse {columnName} ('{raw}') for transaction '{rowId}'; falling back to {fallback:o}.");
         return fallback;
     }
 
     #region Transactions CRUD
-    public List<Transaction> GetTransactions()
-    {
-        Open();
-        var list = new List<Transaction>();
-        string sql = "SELECT id, tx_date, amount, type, category_id, source_account_id, dest_account_id, note, created_at FROM transactions ORDER BY tx_date DESC, created_at DESC;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) return list;
+    public List<Transaction> GetTransactions() => GetTransactions(null);
 
-        try
+    private List<Transaction> GetTransactions(SqliteTransaction? tx) => Query(
+        "SELECT id, tx_date, amount, type, category_id, source_account_id, dest_account_id, note, created_at FROM transactions ORDER BY tx_date DESC, created_at DESC;",
+        r =>
         {
-            while (sqlite3_step(stmt) == SQLITE_ROW)
+            string id = r.GetString(0);
+            string dateStr = GetNullableString(r, 1) ?? string.Empty;
+            string createdStr = GetNullableString(r, 8) ?? string.Empty;
+            DateTime createdAt = ParseStoredDate(createdStr, id, "created_at", DateTime.Now, "o");
+            DateTime txDate = ParseStoredDate(dateStr, id, "tx_date", createdAt, "yyyy-MM-dd HH:mm:ss");
+
+            return new Transaction
             {
-                string id = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 0)) ?? "";
-                string dateStr = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 1)) ?? "";
-                string createdStr = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 8)) ?? "";
-
-                DateTime createdAt = ParseStoredDate(createdStr, id, "created_at", DateTime.Now, "o");
-                DateTime txDate = ParseStoredDate(dateStr, id, "tx_date", createdAt, "yyyy-MM-dd HH:mm:ss");
-
-                list.Add(new Transaction
-                {
-                    Id = id,
-                    TransactionDate = txDate,
-                    Amount = Math.Round((decimal)sqlite3_column_double(stmt, 2), 2, MidpointRounding.AwayFromZero),
-                    Type = (TransactionType)sqlite3_column_int(stmt, 3),
-                    CategoryId = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 4)),
-                    SourceAccountId = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 5)),
-                    DestinationAccountId = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 6)),
-                    Note = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 7)) ?? "",
-                    CreatedAt = createdAt
-                });
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-        return list;
-    }
+                Id = id,
+                TransactionDate = txDate,
+                Amount = GetRoundedDecimal(r, 2),
+                Type = (TransactionType)r.GetInt32(3),
+                CategoryId = GetNullableString(r, 4),
+                SourceAccountId = GetNullableString(r, 5),
+                DestinationAccountId = GetNullableString(r, 6),
+                Note = GetNullableString(r, 7) ?? string.Empty,
+                CreatedAt = createdAt
+            };
+        },
+        tx);
 
     public void InsertTransaction(Transaction t, bool recalculate = true)
     {
-        Open();
-        string sql = "INSERT INTO transactions (id, tx_date, amount, type, category_id, source_account_id, dest_account_id, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, t.Id);
-            BindText(stmt, 2, t.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-            BindDouble(stmt, 3, (double)t.Amount);
-            BindInt(stmt, 4, (int)t.Type);
-            BindText(stmt, 5, t.CategoryId);
-            BindText(stmt, 6, t.SourceAccountId);
-            BindText(stmt, 7, t.DestinationAccountId);
-            BindText(stmt, 8, t.Note);
-            BindText(stmt, 9, t.CreatedAt.ToString("o", CultureInfo.InvariantCulture));
-
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-
         if (recalculate)
         {
-            RecalculateBalances();
+            RunInTransaction(tx =>
+            {
+                InsertTransactionCore(t, tx);
+                RecalculateBalancesInternal(tx);
+            });
+        }
+        else
+        {
+            InsertTransactionCore(t, null);
         }
     }
 
-    public void UpdateTransaction(Transaction t)
+    private void InsertTransactionCore(Transaction t, SqliteTransaction? tx) => Execute(
+        "INSERT INTO transactions (id, tx_date, amount, type, category_id, source_account_id, dest_account_id, note, created_at) " +
+        "VALUES ($id, $date, $amount, $type, $cat, $src, $dst, $note, $created);",
+        tx,
+        ("$id", t.Id),
+        ("$date", t.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+        ("$amount", (double)t.Amount),
+        ("$type", (int)t.Type),
+        ("$cat", t.CategoryId),
+        ("$src", t.SourceAccountId),
+        ("$dst", t.DestinationAccountId),
+        ("$note", t.Note),
+        ("$created", t.CreatedAt.ToString("o", CultureInfo.InvariantCulture)));
+
+    public void UpdateTransaction(Transaction t) => RunInTransaction(tx =>
     {
-        Open();
-        string sql = "UPDATE transactions SET tx_date = ?, amount = ?, type = ?, category_id = ?, source_account_id = ?, dest_account_id = ?, note = ? WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
+        Execute(
+            "UPDATE transactions SET tx_date = $date, amount = $amount, type = $type, category_id = $cat, source_account_id = $src, dest_account_id = $dst, note = $note WHERE id = $id;",
+            tx,
+            ("$date", t.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+            ("$amount", (double)t.Amount),
+            ("$type", (int)t.Type),
+            ("$cat", t.CategoryId),
+            ("$src", t.SourceAccountId),
+            ("$dst", t.DestinationAccountId),
+            ("$note", t.Note),
+            ("$id", t.Id));
+        RecalculateBalancesInternal(tx);
+    });
 
-        try
-        {
-            BindText(stmt, 1, t.TransactionDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
-            BindDouble(stmt, 2, (double)t.Amount);
-            BindInt(stmt, 3, (int)t.Type);
-            BindText(stmt, 4, t.CategoryId);
-            BindText(stmt, 5, t.SourceAccountId);
-            BindText(stmt, 6, t.DestinationAccountId);
-            BindText(stmt, 7, t.Note);
-            BindText(stmt, 8, t.Id);
-
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-
-        RecalculateBalances();
-    }
-
-    public void DeleteTransaction(string id)
+    public void DeleteTransaction(string id) => RunInTransaction(tx =>
     {
-        Open();
-        string sql = "DELETE FROM transactions WHERE id = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, id);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-
-        RecalculateBalances();
-    }
+        Execute("DELETE FROM transactions WHERE id = $id;", tx, ("$id", id));
+        RecalculateBalancesInternal(tx);
+    });
 
     public void RecalculateBalances(bool useTransaction = true)
     {
-        Open();
-        var accounts = GetAccounts().ToDictionary(a => a.Id);
+        if (useTransaction)
+        {
+            RunInTransaction(RecalculateBalancesInternal);
+        }
+        else
+        {
+            RecalculateBalancesInternal(null);
+        }
+    }
+
+    private void RecalculateBalancesInternal(SqliteTransaction? tx)
+    {
+        var accounts = GetAccounts(tx).ToDictionary(a => a.Id);
         foreach (var a in accounts.Values)
         {
             a.CurrentBalance = a.InitialBalance;
         }
 
-        var txs = GetTransactions().OrderBy(t => t.TransactionDate).ThenBy(t => t.CreatedAt);
-        foreach (var tx in txs)
+        var txs = GetTransactions(tx).OrderBy(t => t.TransactionDate).ThenBy(t => t.CreatedAt);
+        foreach (var item in txs)
         {
-            if (tx.Type == TransactionType.Income && tx.SourceAccountId != null && accounts.TryGetValue(tx.SourceAccountId, out var accIn))
+            if (item.Type == TransactionType.Income && item.SourceAccountId != null && accounts.TryGetValue(item.SourceAccountId, out var accIn))
             {
-                accIn.CurrentBalance += tx.Amount;
+                accIn.CurrentBalance += item.Amount;
             }
-            else if (tx.Type == TransactionType.Expense && tx.SourceAccountId != null && accounts.TryGetValue(tx.SourceAccountId, out var accOut))
+            else if (item.Type == TransactionType.Expense && item.SourceAccountId != null && accounts.TryGetValue(item.SourceAccountId, out var accOut))
             {
-                accOut.CurrentBalance -= tx.Amount;
+                accOut.CurrentBalance -= item.Amount;
             }
-            else if (tx.Type == TransactionType.Transfer)
+            else if (item.Type == TransactionType.Transfer)
             {
-                if (tx.SourceAccountId != null && accounts.TryGetValue(tx.SourceAccountId, out var src))
+                if (item.SourceAccountId != null && accounts.TryGetValue(item.SourceAccountId, out var src))
                 {
-                    src.CurrentBalance -= tx.Amount;
+                    src.CurrentBalance -= item.Amount;
                 }
-                if (tx.DestinationAccountId != null && accounts.TryGetValue(tx.DestinationAccountId, out var dst))
+                if (item.DestinationAccountId != null && accounts.TryGetValue(item.DestinationAccountId, out var dst))
                 {
-                    dst.CurrentBalance += tx.Amount;
+                    dst.CurrentBalance += item.Amount;
                 }
             }
         }
 
-        if (useTransaction)
+        foreach (var a in accounts.Values)
         {
-            ExecuteNonQuery("BEGIN TRANSACTION;");
-        }
-        try
-        {
-            foreach (var a in accounts.Values)
-            {
-                string sql = "UPDATE accounts SET current_balance = ? WHERE id = ?;";
-                int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-                if (rc == SQLITE_OK)
-                {
-                    try
-                    {
-                        BindDouble(stmt, 1, (double)Math.Round(a.CurrentBalance, 2, MidpointRounding.AwayFromZero));
-                        BindText(stmt, 2, a.Id);
-                        StepOrThrow(stmt);
-                    }
-                    finally
-                    {
-                        sqlite3_finalize(stmt);
-                    }
-                }
-                else
-                {
-                    throw new InvalidOperationException(GetLastErrorMessage());
-                }
-            }
-            if (useTransaction)
-            {
-                ExecuteNonQuery("COMMIT;");
-            }
-        }
-        catch
-        {
-            if (useTransaction)
-            {
-                ExecuteNonQuery("ROLLBACK;");
-            }
-            throw;
+            Execute(
+                "UPDATE accounts SET current_balance = $balance WHERE id = $id;",
+                tx,
+                ("$balance", (double)Math.Round(a.CurrentBalance, 2, MidpointRounding.AwayFromZero)),
+                ("$id", a.Id));
         }
     }
     #endregion
@@ -805,14 +552,11 @@ public class SqliteDatabase : IDisposable
         Close();
         try
         {
-            if (File.Exists(_dbPath))
-            {
-                File.Copy(_dbPath, targetFilePath, true);
-            }
-            else
+            if (!File.Exists(_dbPath))
             {
                 throw new FileNotFoundException("Tập tin cơ sở dữ liệu gốc không tồn tại để sao lưu.");
             }
+            File.Copy(_dbPath, targetFilePath, true);
         }
         finally
         {
@@ -870,10 +614,7 @@ public class SqliteDatabase : IDisposable
         {
             try
             {
-                if (File.Exists(tempPath))
-                {
-                    File.Delete(tempPath);
-                }
+                if (File.Exists(tempPath)) File.Delete(tempPath);
             }
             catch
             {
@@ -887,17 +628,13 @@ public class SqliteDatabase : IDisposable
         string[] sidecars = [dbPath + "-journal", dbPath + "-wal", dbPath + "-shm"];
         foreach (string path in sidecars)
         {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 
     private static void ValidateDatabaseFile(string filePath)
     {
-        var fileInfo = new FileInfo(filePath);
-        if (fileInfo.Length < 100)
+        if (new FileInfo(filePath).Length < 100)
         {
             throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.");
         }
@@ -905,71 +642,60 @@ public class SqliteDatabase : IDisposable
         byte[] header = new byte[16];
         using (var fs = File.OpenRead(filePath))
         {
-            int read = fs.Read(header, 0, 16);
-            if (read < 16 || Encoding.ASCII.GetString(header) != "SQLite format 3\0")
+            if (fs.Read(header, 0, 16) < 16 || Encoding.ASCII.GetString(header) != "SQLite format 3\0")
             {
                 throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.");
             }
         }
 
-        IntPtr tempDb = IntPtr.Zero;
+        var connStr = new SqliteConnectionStringBuilder
+        {
+            DataSource = filePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        }.ToString();
+
+        using var tempConn = new SqliteConnection(connStr);
         try
         {
-            byte[] utf8Path = Encoding.UTF8.GetBytes(filePath + "\0");
-            int rc = sqlite3_open_v2(utf8Path, out tempDb, SQLITE_OPEN_READONLY, IntPtr.Zero);
-            if (rc != SQLITE_OK || tempDb == IntPtr.Zero)
-            {
-                throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.");
-            }
+            tempConn.Open();
 
-            const string sql = "SELECT COUNT(name) FROM sqlite_master WHERE type='table' AND name IN ('accounts', 'categories', 'transactions', 'settings');";
-            if (sqlite3_prepare16_v2(tempDb, sql, -1, out var stmt, IntPtr.Zero) != SQLITE_OK)
+            using (var tableCmd = tempConn.CreateCommand())
             {
-                throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.");
-            }
-
-            try
-            {
-                if (sqlite3_step(stmt) != SQLITE_ROW || sqlite3_column_int(stmt, 0) != 4)
+                tableCmd.CommandText = "SELECT COUNT(name) FROM sqlite_master WHERE type='table' AND name IN ('accounts', 'categories', 'transactions', 'settings');";
+                if (Convert.ToInt32(tableCmd.ExecuteScalar(), CultureInfo.InvariantCulture) != 4)
                 {
                     throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.");
                 }
             }
-            finally
-            {
-                sqlite3_finalize(stmt);
-            }
 
-            const string quickCheckSql = "PRAGMA quick_check;";
-            if (sqlite3_prepare16_v2(tempDb, quickCheckSql, -1, out var qcStmt, IntPtr.Zero) != SQLITE_OK)
+            using (var qcCmd = tempConn.CreateCommand())
             {
-                throw new InvalidOperationException("Tập tin sao lưu không vượt qua kiểm tra toàn vẹn SQLite.");
-            }
-
-            try
-            {
-                if (sqlite3_step(qcStmt) != SQLITE_ROW)
-                {
-                    throw new InvalidOperationException("Tập tin sao lưu không vượt qua kiểm tra toàn vẹn SQLite.");
-                }
-
-                string? result = Marshal.PtrToStringUni(sqlite3_column_text16(qcStmt, 0));
-                if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase) || sqlite3_step(qcStmt) != SQLITE_DONE)
+                qcCmd.CommandText = "PRAGMA quick_check;";
+                using var reader = qcCmd.ExecuteReader();
+                if (!reader.Read() || !string.Equals(reader.GetString(0), "ok", StringComparison.OrdinalIgnoreCase) || reader.Read())
                 {
                     throw new InvalidOperationException("Tập tin sao lưu bị lỗi hoặc hỏng cấu trúc SQLite.");
                 }
             }
-            finally
+
+            string[] schemaChecks =
+            [
+                "SELECT id, name, type, initial_balance, current_balance, currency, description FROM accounts LIMIT 0;",
+                "SELECT id, name, type, description FROM categories LIMIT 0;",
+                "SELECT id, tx_date, amount, type, category_id, source_account_id, dest_account_id, note, created_at FROM transactions LIMIT 0;",
+                "SELECT key, value FROM settings LIMIT 0;"
+            ];
+            foreach (string checkSql in schemaChecks)
             {
-                sqlite3_finalize(qcStmt);
+                using var checkCmd = tempConn.CreateCommand();
+                checkCmd.CommandText = checkSql;
+                using var _ = checkCmd.ExecuteReader();
             }
         }
-        finally
+        catch (SqliteException ex)
         {
-            if (tempDb != IntPtr.Zero)
-            {
-                sqlite3_close(tempDb);
-            }
+            throw new InvalidOperationException("Tập tin sao lưu không phải là cơ sở dữ liệu Atom Finance hợp lệ.", ex);
         }
     }
     #endregion
@@ -977,44 +703,19 @@ public class SqliteDatabase : IDisposable
     #region Settings
     public string GetSetting(string key, string defaultValue = "")
     {
-        Open();
-        string sql = "SELECT value FROM settings WHERE key = ?;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) return defaultValue;
-
-        try
-        {
-            BindText(stmt, 1, key);
-            if (sqlite3_step(stmt) == SQLITE_ROW)
-            {
-                return Marshal.PtrToStringUni(sqlite3_column_text16(stmt, 0)) ?? defaultValue;
-            }
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-        return defaultValue;
+        var results = Query(
+            "SELECT value FROM settings WHERE key = $key;",
+            r => GetNullableString(r, 0),
+            null,
+            ("$key", key));
+        return results.Count > 0 && results[0] != null ? results[0]! : defaultValue;
     }
 
-    public void SetSetting(string key, string value)
-    {
-        Open();
-        string sql = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;";
-        int rc = sqlite3_prepare16_v2(_db, sql, -1, out var stmt, IntPtr.Zero);
-        if (rc != SQLITE_OK) throw new InvalidOperationException(GetLastErrorMessage());
-
-        try
-        {
-            BindText(stmt, 1, key);
-            BindText(stmt, 2, value);
-            StepOrThrow(stmt);
-        }
-        finally
-        {
-            sqlite3_finalize(stmt);
-        }
-    }
+    public void SetSetting(string key, string value) => Execute(
+        "INSERT INTO settings (key, value) VALUES ($key, $val) ON CONFLICT(key) DO UPDATE SET value = excluded.value;",
+        null,
+        ("$key", key),
+        ("$val", value));
     #endregion
 
     public void Dispose()

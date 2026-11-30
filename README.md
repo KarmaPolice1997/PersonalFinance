@@ -1,6 +1,6 @@
 # Atom Finance — Quản Lý Tài Chính Cá Nhân (WinUI 3 & Native SQLite)
 
-Ứng dụng Quản Lý Tài Chính Cá Nhân viết bằng **C# / WinUI 3 (Windows App SDK)** kết hợp kiến trúc **MVVM (`CommunityToolkit.Mvvm`)** và cơ sở dữ liệu **SQLite native (`winsqlite3.dll`)** không cần cài đặt phụ thuộc bên ngoài.
+Ứng dụng Quản Lý Tài Chính Cá Nhân viết bằng **C# / WinUI 3 (Windows App SDK)** kết hợp kiến trúc **MVVM (`CommunityToolkit.Mvvm`)** và **Microsoft.Data.Sqlite.Core** chạy trên **SQLite tích hợp sẵn của Windows (`winsqlite3.dll`)** không cần cài đặt hay đóng gói thư viện native bên ngoài.
 
 ---
 
@@ -14,7 +14,7 @@
   * Lọc giao dịch theo loại (Tất cả / Chi tiêu / Thu nhập / Chuyển khoản), theo ví, theo danh mục và tìm kiếm theo từ khóa.
   * Thêm, sửa, xóa ví / tài khoản và quản lý danh mục Thu / Chi.
   * Tùy chỉnh hạn mức chi tiêu tháng trực tiếp trên trang Tổng quan.
-* **Động cơ SQLite Native (`winsqlite3.dll`):** Sử dụng các câu lệnh chuẩn bị sẵn (prepared statements), tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db`.
+* **Động cơ SQLite (`Microsoft.Data.Sqlite.Core` trên `winsqlite3.dll`):** Sử dụng các câu lệnh tham số hóa, tự động tính lại số dư theo trình tự thời gian trong transaction, lưu dữ liệu an toàn tại `%LocalAppData%\AtomFinance\personal_finance.db` với 0 phụ thuộc native đóng gói kèm.
 * **Sao lưu & Phục hồi có kiểm tra toàn vẹn:** Hỗ trợ sao lưu ra tệp `.db` và kiểm tra định dạng SQLite + cấu trúc bảng trước khi phục hồi.
 
 ---
@@ -34,7 +34,7 @@ PersonalFinance/
 │   ├── PaneSplitter.cs             # Thanh chia khung kéo thả + lưu kích thước
 │   └── WrapPanel.cs                # Panel tự động xuống dòng cho danh sách thẻ/ví
 ├── Data/
-│   └── SqliteDatabase.cs           # P/Invoke winsqlite3.dll, CRUD, tính số dư, Backup/Restore
+│   └── SqliteDatabase.cs           # Microsoft.Data.Sqlite.Core (winsqlite3.dll), CRUD, transaction, Backup/Restore
 ├── Helpers/
 │   ├── DashboardLayout.cs          # Tính toán bố cục Wide / Compact cho trang Tổng quan
 │   ├── DialogGate.cs               # Đảm bảo mỗi lần chỉ mở một hộp thoại

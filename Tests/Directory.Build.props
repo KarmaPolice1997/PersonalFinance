@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+    <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="3.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Account.cs" Link="App\Models\Account.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Category.cs" Link="App\Models\Category.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\Models\Enums.cs" Link="App\Models\Enums.cs" />
