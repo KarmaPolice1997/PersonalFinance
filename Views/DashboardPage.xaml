@@ -87,7 +87,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Width="16" Height="16" CornerRadius="8"
-                                    Background="{x:Bind ViewModel.GrowthBadgeBrush, Mode=OneWay}"
+                                    Background="{x:Bind ViewModel.GrowthTextBrush, Mode=OneWay}"
                                     VerticalAlignment="Center">
                                 <FontIcon Glyph="{x:Bind ViewModel.GrowthGlyph, Mode=OneWay}" FontSize="9" Foreground="#12121D"/>
                             </Border>
@@ -566,8 +566,9 @@
                                 <TextBlock Grid.Row="1"
                                            FontSize="12"
                                            MaxLines="1" TextTrimming="CharacterEllipsis">
-                                    <Run Text="{x:Bind ViewModel.LimitSpentText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
-                                    <Run Text="{x:Bind ViewModel.LimitTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
+                                    <Run Text="{x:Bind ViewModel.SpentAmountText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                                    <Run Text=" "/>
+                                    <Run Text="{x:Bind ViewModel.SpentTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                 </TextBlock>
 
                                 <ProgressBar Grid.Row="2"

@@ -42,9 +42,6 @@ public partial class DashboardViewModel : ViewModelBase
     public partial string GrowthGlyph { get; set; } = "\uE70E";
 
     [ObservableProperty]
-    public partial Brush GrowthBadgeBrush { get; set; } = Formatters.MintBrush;
-
-    [ObservableProperty]
     public partial Brush GrowthTextBrush { get; set; } = Formatters.MintBrush;
 
     [ObservableProperty]
@@ -72,12 +69,6 @@ public partial class DashboardViewModel : ViewModelBase
     public partial Brush BudgetInsightBgBrush { get; set; } = Formatters.MintBgBrush;
 
     [ObservableProperty]
-    public partial string LimitSpentText { get; set; } = "0 đ ";
-
-    [ObservableProperty]
-    public partial string LimitTargetText { get; set; } = "/ 15,000,000 đ";
-
-    [ObservableProperty]
     public partial double LimitPercentage { get; set; } = 0;
 
     [ObservableProperty]
@@ -88,9 +79,6 @@ public partial class DashboardViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial Visibility UnreadBadgeVisibility { get; set; } = Visibility.Collapsed;
-
-    [ObservableProperty]
-    public partial string NotificationCountText { get; set; } = "0 thông báo";
 
     public ObservableCollection<TransactionItem> RecentTransactions { get; } = new();
 
@@ -138,21 +126,18 @@ public partial class DashboardViewModel : ViewModelBase
             string prefix = isPositive ? "+" : "";
             GrowthText = $"{prefix}{netRate:0.0}% tháng này";
             GrowthGlyph = isPositive ? "\uE70E" : "\uE70D";
-            GrowthBadgeBrush = isPositive ? Formatters.MintBrush : Formatters.RedBrush;
             GrowthTextBrush = isPositive ? Formatters.MintBrush : Formatters.RedBrush;
         }
         else if (monthlyExpense > 0)
         {
             GrowthText = $"-{Formatters.CompactCurrency(monthlyExpense)} tháng này";
             GrowthGlyph = "\uE70D";
-            GrowthBadgeBrush = Formatters.RedBrush;
             GrowthTextBrush = Formatters.RedBrush;
         }
         else
         {
             GrowthText = "0.0% tháng này";
             GrowthGlyph = "\uE70E";
-            GrowthBadgeBrush = Formatters.MintBrush;
             GrowthTextBrush = Formatters.MintBrush;
         }
 
@@ -192,8 +177,6 @@ public partial class DashboardViewModel : ViewModelBase
         BudgetInsightGlyph = insightGlyph;
 
         // 4. Limit Progress
-        LimitSpentText = Formatters.CompactCurrency(monthlyExpense) + " đ ";
-        LimitTargetText = "/ " + Formatters.CompactCurrency(monthlyTarget) + " đ";
         LimitPercentage = Math.Min(100, Math.Max(0, ratio * 100));
 
         // 5. Recent transactions (filtered by SearchText if any)
@@ -474,7 +457,6 @@ public partial class DashboardViewModel : ViewModelBase
             ));
         }
 
-        NotificationCountText = $"{Notifications.Count} thông báo";
         UnreadBadgeVisibility = Notifications.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

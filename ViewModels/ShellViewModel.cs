@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 using AtomFinance.WinUI.Services;
 using AtomFinance.WinUI.Views;
@@ -28,7 +27,6 @@ public partial class ShellViewModel : ObservableObject
         NavigateTo("Dashboard");
     }
 
-    [RelayCommand]
     public void NavigateTo(string pageName)
     {
         if (_contentFrame == null) return;
@@ -55,7 +53,6 @@ public partial class ShellViewModel : ObservableObject
         NavigateTo("Transactions");
     }
 
-    [RelayCommand]
     public void ToggleTheme()
     {
         _themeService.ToggleTheme();

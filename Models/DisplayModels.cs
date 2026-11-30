@@ -22,7 +22,6 @@ public record AccountItem(
     string BalanceText,
     string Description,
     string TypeName,
-    int StyleIndex,
     Account RawAccount
 );
 

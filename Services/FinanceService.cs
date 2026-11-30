@@ -183,28 +183,13 @@ public class FinanceService : IFinanceService
     {
         var accounts = _db.GetAccounts();
         var allTx = GetTransactions(fromDate, toDate);
-        var categories = _db.GetCategories().ToDictionary(c => c.Id, c => c.Name);
 
-        var summary = new FinancialSummary
+        return new FinancialSummary
         {
             TotalAssets = accounts.Sum(a => a.CurrentBalance),
             TotalIncome = allTx.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
             TotalExpense = allTx.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount)
         };
-
-        foreach (var acc in accounts)
-        {
-            summary.BalanceByAccount[acc.Name] = acc.CurrentBalance;
-        }
-
-        var expenseTx = allTx.Where(t => t.Type == TransactionType.Expense);
-        foreach (var group in expenseTx.GroupBy(t => t.CategoryId ?? "Khác"))
-        {
-            string catName = categories.TryGetValue(group.Key, out var name) ? name : "Khác";
-            summary.ExpenseByCategory[catName] = group.Sum(t => t.Amount);
-        }
-
-        return summary;
     }
 
     public void BackupDatabase(string targetPath)

@@ -77,7 +77,6 @@ public partial class AccountsViewModel : ViewModelBase
         var list = FinanceService.GetAllAccounts();
 
         decimal total = 0;
-        int index = 0;
         foreach (var acc in list)
         {
             total += acc.CurrentBalance;
@@ -88,10 +87,8 @@ public partial class AccountsViewModel : ViewModelBase
                 Formatters.Currency(acc.CurrentBalance, acc.Currency),
                 string.IsNullOrWhiteSpace(acc.Description) ? acc.Type.ToString() : acc.Description,
                 acc.Type.ToString(),
-                index % 3,
                 acc
             ));
-            index++;
         }
 
         TotalAssetsText = $"Tổng tài sản: {Formatters.Currency(total)}";
