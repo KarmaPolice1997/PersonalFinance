@@ -146,9 +146,7 @@ public static class AccountForm
                 InitialBalance = initialBalance,
                 CurrentBalance = existing.CurrentBalance,
                 Currency = existing.Currency,
-                Description = trimmedDesc,
-                CreatedAt = existing.CreatedAt,
-                IsActive = existing.IsActive
+                Description = trimmedDesc
             }
             : new Account
             {

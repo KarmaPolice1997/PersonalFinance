@@ -5,9 +5,7 @@
     xmlns:helpers="using:AtomFinance.WinUI.Helpers">
 
     <Border x:Name="GaugeCardBorder"
-            Background="{ThemeResource SurfaceCardBrush}"
-            BorderBrush="{ThemeResource BorderBrush}"
-            BorderThickness="1"
+            Style="{StaticResource CardBorderStyle}"
             CornerRadius="20"
             Padding="32,24"
             VerticalAlignment="Center">

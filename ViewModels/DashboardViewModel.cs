@@ -183,7 +183,6 @@ public partial class DashboardViewModel : ViewModelBase
             WeeklyActivities.Add(new DailyActivityItem(
                 day.DayName,
                 day.FullDateLabel,
-                day.Amount,
                 day.AmountText,
                 day.NormalizedValue,
                 day.BarHeight,
@@ -218,9 +217,9 @@ public partial class DashboardViewModel : ViewModelBase
 
     private void LoadLayoutSettings()
     {
-        RightPanelWidth = LoadClampedSetting(RightPanelWidthKey, DefaultRightPanelWidth, 280, 560);
-        BalanceCardWidth = LoadClampedSetting(BalanceCardWidthKey, DefaultBalanceCardWidth, 230, 440);
-        TopSectionHeight = LoadClampedSetting(TopSectionHeightKey, DefaultTopSectionHeight, 210, 380);
+        RightPanelWidth = LoadClampedSetting(RightPanelWidthKey, DefaultRightPanelWidth, DashboardLayout.RightPanelMinWidth, DashboardLayout.RightPanelMaxWidth);
+        BalanceCardWidth = LoadClampedSetting(BalanceCardWidthKey, DefaultBalanceCardWidth, DashboardLayout.BalanceMinWidth, DashboardLayout.BalanceMaxWidth);
+        TopSectionHeight = LoadClampedSetting(TopSectionHeightKey, DefaultTopSectionHeight, DashboardLayout.TopSectionMinHeight, DashboardLayout.TopSectionMaxHeight);
     }
 
     private double LoadClampedSetting(string key, double fallback, double min, double max)
@@ -233,19 +232,19 @@ public partial class DashboardViewModel : ViewModelBase
 
     public void SaveRightPanelWidth(double width)
     {
-        RightPanelWidth = Math.Clamp(width, 280, 560);
+        RightPanelWidth = Math.Clamp(width, DashboardLayout.RightPanelMinWidth, DashboardLayout.RightPanelMaxWidth);
         FinanceService.SetSetting(RightPanelWidthKey, RightPanelWidth.ToString("0.#", CultureInfo.InvariantCulture));
     }
 
     public void SaveBalanceCardWidth(double width)
     {
-        BalanceCardWidth = Math.Clamp(width, 230, 440);
+        BalanceCardWidth = Math.Clamp(width, DashboardLayout.BalanceMinWidth, DashboardLayout.BalanceMaxWidth);
         FinanceService.SetSetting(BalanceCardWidthKey, BalanceCardWidth.ToString("0.#", CultureInfo.InvariantCulture));
     }
 
     public void SaveTopSectionHeight(double height)
     {
-        TopSectionHeight = Math.Clamp(height, 210, 380);
+        TopSectionHeight = Math.Clamp(height, DashboardLayout.TopSectionMinHeight, DashboardLayout.TopSectionMaxHeight);
         FinanceService.SetSetting(TopSectionHeightKey, TopSectionHeight.ToString("0.#", CultureInfo.InvariantCulture));
     }
 

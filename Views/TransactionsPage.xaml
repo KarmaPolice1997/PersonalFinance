@@ -27,20 +27,14 @@
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                 <TextBlock Text="Sổ giao dịch"
-                           FontSize="24" FontWeight="Bold"
-                           Foreground="{ThemeResource TextPrimaryBrush}"
-                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                           Style="{StaticResource PageTitleTextStyle}"/>
                 <TextBlock Text="Quản lý và theo dõi toàn bộ các khoản thu, chi và chuyển khoản"
-                           FontSize="12"
-                           Foreground="{ThemeResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"/>
+                           Style="{StaticResource PageSubtitleTextStyle}"/>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Command="{x:Bind ViewModel.ManageCategoriesCommand}"
-                        Background="{ThemeResource AccentPurpleBgBrush}"
-                        Foreground="{ThemeResource AccentPurpleTextBrush}"
-                        CornerRadius="12" Padding="16,10" FontWeight="SemiBold" BorderThickness="0">
+                        Style="{StaticResource AccentActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE8EC;" FontSize="13"/>
                         <TextBlock Text="Danh mục" FontSize="13"/>
@@ -48,9 +42,7 @@
                 </Button>
 
                 <Button Command="{x:Bind ViewModel.AddTransactionCommand}"
-                        Background="{ThemeResource TextPrimaryBrush}"
-                        Foreground="{ThemeResource AppBackgroundBrush}"
-                        CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0">
+                        Style="{StaticResource PrimaryActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE710;" FontSize="13"/>
                         <TextBlock Text="Ghi nhận giao dịch" FontSize="13"/>
@@ -61,10 +53,8 @@
 
         <!-- Filter Ribbon & Search -->
         <Border Grid.Row="1"
-                Background="{ThemeResource SurfaceCardBrush}"
-                BorderBrush="{ThemeResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="16" Padding="18,14" Margin="0,0,0,16">
+                Style="{StaticResource CardBorderStyle}"
+                Padding="18,14" Margin="0,0,0,16">
             <Grid RowSpacing="10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -145,10 +135,8 @@
 
         <!-- Virtualized Transactions List -->
         <Border Grid.Row="2"
-                Background="{ThemeResource SurfaceCardBrush}"
-                BorderBrush="{ThemeResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="16" Padding="16">
+                Style="{StaticResource CardBorderStyle}"
+                Padding="16">
             <ListView ItemsSource="{x:Bind ViewModel.Transactions, Mode=OneWay}"
                       SelectionMode="None"
                       IsItemClickEnabled="False">
@@ -209,7 +197,7 @@
                                 <Button Grid.Column="3"
                                         Command="{x:Bind EditCommand}"
                                         CommandParameter="{x:Bind Id}"
-                                        Background="Transparent" BorderThickness="0"
+                                        Style="{StaticResource IconActionButtonStyle}"
                                         Padding="6" VerticalAlignment="Center"
                                         AutomationProperties.Name="Sửa giao dịch"
                                         ToolTipService.ToolTip="Sửa giao dịch">
@@ -220,7 +208,7 @@
                                 <Button Grid.Column="4"
                                         Command="{x:Bind DeleteCommand}"
                                         CommandParameter="{x:Bind Id}"
-                                        Background="Transparent" BorderThickness="0"
+                                        Style="{StaticResource IconActionButtonStyle}"
                                         Padding="6" VerticalAlignment="Center"
                                         AutomationProperties.Name="Xóa giao dịch"
                                         ToolTipService.ToolTip="Xóa giao dịch">

@@ -24,9 +24,7 @@
 
             <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
                 <TextBlock Text="Ví &amp; Tài khoản"
-                           FontSize="24" FontWeight="Bold"
-                           Foreground="{ThemeResource TextPrimaryBrush}"
-                           MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                           Style="{StaticResource PageTitleTextStyle}"/>
                 <TextBlock Text="{x:Bind ViewModel.TotalAssetsText, Mode=OneWay}"
                            FontSize="13" FontWeight="SemiBold"
                            Foreground="{ThemeResource AccentPurpleTextBrush}"
@@ -36,9 +34,7 @@
             <Button Grid.Column="1"
                     Command="{x:Bind ViewModel.AddAccountCommand}"
                     HorizontalAlignment="Right"
-                    Background="{ThemeResource TextPrimaryBrush}"
-                    Foreground="{ThemeResource AppBackgroundBrush}"
-                    CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0">
+                    Style="{StaticResource PrimaryActionButtonStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE710;" FontSize="13"/>
                     <TextBlock Text="Thêm ví / thẻ mới" FontSize="13"/>
@@ -59,10 +55,9 @@
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="models:AccountItem">
                         <Border MinHeight="174"
+                                Style="{StaticResource CardBorderStyle}"
                                 CornerRadius="18"
                                 Padding="20,16"
-                                Background="{ThemeResource SurfaceCardBrush}"
-                                BorderBrush="{ThemeResource BorderBrush}"
                                 BorderThickness="1.5">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -86,16 +81,14 @@
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                                         <Button Command="{x:Bind EditCommand}"
                                                 CommandParameter="{x:Bind Id}"
-                                                Background="Transparent" BorderThickness="0"
-                                                Padding="4"
+                                                Style="{StaticResource IconActionButtonStyle}"
                                                 AutomationProperties.Name="Sửa tài khoản"
                                                 ToolTipService.ToolTip="Sửa tài khoản">
                                             <FontIcon Glyph="&#xE70F;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
                                         </Button>
                                         <Button Command="{x:Bind DeleteCommand}"
                                                 CommandParameter="{x:Bind Id}"
-                                                Background="Transparent" BorderThickness="0"
-                                                Padding="4"
+                                                Style="{StaticResource IconActionButtonStyle}"
                                                 AutomationProperties.Name="Xóa tài khoản"
                                                 ToolTipService.ToolTip="Xóa thẻ / tài khoản">
                                             <FontIcon Glyph="&#xE74D;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>

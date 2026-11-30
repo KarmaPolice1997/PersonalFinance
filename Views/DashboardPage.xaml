@@ -14,7 +14,7 @@
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Disabled"
                   VerticalScrollMode="Disabled">
-        <Grid x:Name="DashboardRootGrid">
+        <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition x:Name="MainRow" Height="*" />
                 <RowDefinition x:Name="CompactRightRow" Height="0" />
@@ -43,9 +43,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0"
                                    Text="Tổng quan"
-                                   FontSize="24" FontWeight="Bold"
-                                   Foreground="{ThemeResource TextPrimaryBrush}"
-                                   MaxLines="1" TextTrimming="CharacterEllipsis"
+                                   Style="{StaticResource PageTitleTextStyle}"
                                    VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock Text="Atom Financial Overview" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center"/>

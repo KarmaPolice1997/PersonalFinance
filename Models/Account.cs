@@ -11,8 +11,6 @@ public class Account
     public decimal CurrentBalance { get; set; }
     public string Currency { get; set; } = "VND";
     public string Description { get; set; } = string.Empty;
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
-    public bool IsActive { get; set; } = true;
 
     public override string ToString() => $"{Name} ({Formatters.Currency(CurrentBalance, Currency)})";
 }

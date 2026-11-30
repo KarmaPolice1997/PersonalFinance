@@ -32,7 +32,6 @@ public partial class DailyActivityItem : ObservableObject
 {
     public string DayName { get; }
     public string FullDateLabel { get; }
-    public decimal Amount { get; }
     public string AmountText { get; }
     public double NormalizedValue { get; }
     public bool IsToday { get; }
@@ -47,7 +46,6 @@ public partial class DailyActivityItem : ObservableObject
     public DailyActivityItem(
         string dayName,
         string fullDateLabel,
-        decimal amount,
         string amountText,
         double normalizedValue,
         double barHeight,
@@ -56,7 +54,6 @@ public partial class DailyActivityItem : ObservableObject
     {
         DayName = dayName;
         FullDateLabel = fullDateLabel;
-        Amount = amount;
         AmountText = amountText;
         NormalizedValue = normalizedValue;
         BarHeight = barHeight;

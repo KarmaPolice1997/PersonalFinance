@@ -131,10 +131,7 @@
         <!-- Limit & Activity Scroll -->
         <ScrollViewer x:Name="RightPanelScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Padding="24,24,24,20" Spacing="24">
-                <Border Background="{ThemeResource SurfaceCardBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16" Padding="18">
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18">
                     <Grid RowSpacing="8">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -155,7 +152,7 @@
                                        VerticalAlignment="Center"/>
                             <Button Grid.Column="1"
                                     Command="{x:Bind ViewModel.EditMonthlyBudgetCommand, Mode=OneWay}"
-                                    Background="Transparent" BorderThickness="0"
+                                    Style="{StaticResource IconActionButtonStyle}"
                                     Padding="6" CornerRadius="6"
                                     AutomationProperties.Name="Chỉnh hạn mức chi tiêu tháng"
                                     ToolTipService.ToolTip="Chỉnh hạn mức chi tiêu tháng">

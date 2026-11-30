@@ -18,11 +18,9 @@
         <!-- Top Header -->
         <Grid Grid.Row="0" Margin="0,0,0,24">
             <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Cài đặt &amp; Dữ liệu" FontSize="24" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                <TextBlock Text="Cài đặt &amp; Dữ liệu" Style="{StaticResource PageTitleTextStyle}"/>
                 <TextBlock Text="Tùy chỉnh giao diện Sáng / Tối, sao lưu và bảo mật dữ liệu"
-                           FontSize="12"
-                           Foreground="{ThemeResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"/>
+                           Style="{StaticResource PageSubtitleTextStyle}"/>
             </StackPanel>
         </Grid>
 
@@ -30,10 +28,7 @@
         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="20" MaxWidth="720" HorizontalAlignment="Stretch">
                 <!-- Theme Card -->
-                <Border Background="{ThemeResource SurfaceCardBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16" Padding="24">
+                <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="16">
                         <TextBlock Text="Giao diện hiển thị"
                                    FontSize="16" FontWeight="Bold"
@@ -58,10 +53,7 @@
                 </Border>
 
                 <!-- Storage & Backup Card -->
-                <Border Background="{ThemeResource SurfaceCardBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16" Padding="24">
+                <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="16">
                         <TextBlock Text="Cơ sở dữ liệu SQLite &amp; Sao lưu"
                                    FontSize="16" FontWeight="Bold"
@@ -89,9 +81,7 @@
 
                         <toolkit:WrapPanel HorizontalSpacing="14" VerticalSpacing="10" Margin="0,12,0,0">
                             <Button Command="{x:Bind ViewModel.BackupCommand}"
-                                    Background="{ThemeResource TextPrimaryBrush}"
-                                    Foreground="{ThemeResource AppBackgroundBrush}"
-                                    CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0">
+                                    Style="{StaticResource PrimaryActionButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xEA35;" FontSize="13"/>
                                     <TextBlock Text="Sao lưu CSDL (.db)..." FontSize="13"/>
@@ -99,9 +89,8 @@
                             </Button>
 
                             <Button Command="{x:Bind ViewModel.RestoreCommand}"
-                                    Background="{ThemeResource AccentPurpleBgBrush}"
-                                    Foreground="{ThemeResource AccentPurpleTextBrush}"
-                                    CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0">
+                                    Style="{StaticResource AccentActionButtonStyle}"
+                                    Padding="18,10">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE8B7;" FontSize="13"/>
                                     <TextBlock Text="Import dữ liệu..." FontSize="13"/>
@@ -112,10 +101,7 @@
                 </Border>
 
                 <!-- About Card -->
-                <Border Background="{ThemeResource SurfaceCardBrush}"
-                        BorderBrush="{ThemeResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="16" Padding="24">
+                <Border Style="{StaticResource CardBorderStyle}">
                     <StackPanel Spacing="10">
                         <TextBlock Text="Thông tin ứng dụng"
                                    FontSize="16" FontWeight="Bold"
@@ -131,9 +117,8 @@
                         <StackPanel Spacing="8" Margin="0,6,0,0">
                             <Button Command="{x:Bind ViewModel.CheckForUpdatesCommand}"
                                     IsEnabled="{x:Bind IsNotCheckingUpdate(ViewModel.IsCheckingUpdate), Mode=OneWay}"
-                                    Background="{ThemeResource AccentPurpleBgBrush}"
-                                    Foreground="{ThemeResource AccentPurpleTextBrush}"
-                                    CornerRadius="12" Padding="18,10" FontWeight="SemiBold" BorderThickness="0">
+                                    Style="{StaticResource AccentActionButtonStyle}"
+                                    Padding="18,10">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE895;" FontSize="13"/>
                                     <TextBlock Text="Kiểm tra cập nhật" FontSize="13"/>

@@ -32,9 +32,9 @@
         </Grid>
 
         <Button Command="{x:Bind ViewModel.GoToAccountsCommand, Mode=OneWay}"
-                Background="{ThemeResource AccentPurpleBgBrush}"
-                Foreground="{ThemeResource AccentPurpleTextBrush}"
-                CornerRadius="12" Padding="20,10" BorderThickness="0" Margin="0,8,0,0">
+                Style="{StaticResource AccentActionButtonStyle}"
+                Padding="20,10"
+                Margin="0,8,0,0">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <FontIcon Glyph="&#xE8C7;" FontSize="14"/>
                 <TextBlock Text="Ví / Tài khoản" FontSize="13" FontWeight="SemiBold"/>

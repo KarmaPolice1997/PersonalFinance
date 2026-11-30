@@ -15,8 +15,7 @@ public sealed record MonthlySummaryDisplay(
     string BudgetInsightGlyph,
     Tone BudgetInsightTone,
     double LimitPercentage,
-    double Ratio,
-    decimal Remaining);
+    double Ratio);
 
 public static class DashboardSummaryBuilder
 {
@@ -82,8 +81,7 @@ public static class DashboardSummaryBuilder
             BudgetInsightGlyph: insightGlyph,
             BudgetInsightTone: insightTone,
             LimitPercentage: Math.Min(100, Math.Max(0, ratio * 100)),
-            Ratio: ratio,
-            Remaining: remaining);
+            Ratio: ratio);
     }
 
     public static string BuildBudgetRemainingDetail(decimal monthlyTarget, decimal monthlyExpense)
