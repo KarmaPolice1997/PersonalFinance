@@ -1,3 +1,4 @@
+using AtomFinance.WinUI.Helpers;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -148,28 +149,9 @@ public sealed partial class PaneSplitter : Grid
     private void UpdateVisualState()
     {
         bool active = _isDragging || _isPointerOver;
-        _lineIndicator.Background = ResolveThemeBrush(active ? "AccentPurpleBrush" : "BorderBrush");
-        _gripPill.Background = ResolveThemeBrush("AccentPurpleBrush");
+        _lineIndicator.Background = ThemeBrushes.Find(this, active ? "AccentPurpleBrush" : "BorderBrush");
+        _gripPill.Background = ThemeBrushes.Find(this, "AccentPurpleBrush");
         _gripPill.Opacity = _isDragging ? 1.0 : (_isPointerOver ? 0.85 : 0.0);
-    }
-
-    private Brush? ResolveThemeBrush(string key)
-    {
-        string themeKey = ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        foreach (var dict in Application.Current.Resources.MergedDictionaries)
-        {
-            if (dict.ThemeDictionaries.TryGetValue(themeKey, out object? themeDictObj) &&
-                themeDictObj is ResourceDictionary themeDict &&
-                themeDict.TryGetValue(key, out object? val) &&
-                val is Brush brush)
-            {
-                return brush;
-            }
-        }
-
-        return Application.Current.Resources.TryGetValue(key, out object? fallback) && fallback is Brush fb
-            ? fb
-            : null;
     }
 
     private void OnSplitterPointerEntered(object sender, PointerRoutedEventArgs e)

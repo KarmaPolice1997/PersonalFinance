@@ -26,7 +26,7 @@ public sealed partial class AccountDialog : ContentDialog
 
         NameBox.Text = existing?.Name ?? string.Empty;
         TypeCombo.SelectedIndex = existing != null ? Math.Clamp((int)existing.Type, 0, 4) : 0;
-        BalanceBox.Text = existing != null ? existing.InitialBalance.ToString("N0") : string.Empty;
+        BalanceBox.Text = existing != null ? Formatters.InputNumber(existing.InitialBalance) : string.Empty;
         DescriptionBox.Text = existing?.Description ?? string.Empty;
     }
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Services;
 using Microsoft.UI.Xaml;
@@ -16,7 +15,7 @@ public sealed partial class MonthlyBudgetDialog : ContentDialog
     {
         _financeService = financeService;
         InitializeComponent();
-        BudgetBox.Text = currentBudget.ToString("N0", CultureInfo.InvariantCulture);
+        BudgetBox.Text = Formatters.InputNumber(currentBudget);
     }
 
     private void OnPrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)

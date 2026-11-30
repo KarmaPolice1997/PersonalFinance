@@ -56,7 +56,7 @@ public static class ToneStyle
     {
         if (GetTextTone(element) is { } textTone)
         {
-            var brush = ResolveBrush(element, textTone switch
+            var brush = ThemeBrushes.Find(element, textTone switch
             {
                 Tone.Positive => "AccentMintTextBrush",
                 Tone.Negative => "AccentRedTextBrush",
@@ -74,7 +74,7 @@ public static class ToneStyle
 
         if (GetBadgeBackgroundTone(element) is { } badgeTone)
         {
-            var brush = ResolveBrush(element, badgeTone switch
+            var brush = ThemeBrushes.Find(element, badgeTone switch
             {
                 Tone.Positive => "AccentMintBgBrush",
                 Tone.Negative => "AccentRedBgBrush",
@@ -92,7 +92,7 @@ public static class ToneStyle
 
         if (GetAccentBackgroundTone(element) is { } accentTone)
         {
-            var brush = ResolveBrush(element, accentTone switch
+            var brush = ThemeBrushes.Find(element, accentTone switch
             {
                 Tone.Positive => "AccentMintBrush",
                 Tone.Negative => "AccentRedBrush",
@@ -110,7 +110,7 @@ public static class ToneStyle
 
         if (GetBorderTone(element) is { } borderTone && element is Border targetBorder)
         {
-            var brush = ResolveBrush(element, borderTone switch
+            var brush = ThemeBrushes.Find(element, borderTone switch
             {
                 Tone.Positive => "AccentMintTextBrush",
                 Tone.Negative => "AccentRedTextBrush",
@@ -122,34 +122,5 @@ public static class ToneStyle
             if (brush != null)
                 targetBorder.BorderBrush = brush;
         }
-    }
-
-    private static Brush? ResolveBrush(FrameworkElement element, string key)
-    {
-        if (Application.Current?.Resources is not ResourceDictionary appResources)
-            return null;
-
-        string themeKey = element.ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        if (FindThemeDictionary(appResources, themeKey) is { } themeDict &&
-            themeDict.TryGetValue(key, out object? themedObj) && themedObj is Brush themedBrush)
-        {
-            return themedBrush;
-        }
-
-        return appResources.TryGetValue(key, out object? fallbackObj) ? fallbackObj as Brush : null;
-    }
-
-    private static ResourceDictionary? FindThemeDictionary(ResourceDictionary root, string themeKey)
-    {
-        if (root.ThemeDictionaries.TryGetValue(themeKey, out object? directObj) && directObj is ResourceDictionary directDict)
-            return directDict;
-
-        foreach (var merged in root.MergedDictionaries)
-        {
-            if (FindThemeDictionary(merged, themeKey) is { } found)
-                return found;
-        }
-
-        return null;
     }
 }

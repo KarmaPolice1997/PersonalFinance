@@ -60,4 +60,20 @@ public class FormattersTests
     {
         Assert.IsFalse(Formatters.TryParseCurrency(input, out _));
     }
+
+    [TestMethod]
+    [DataRow("15000000", "15.000.000")]
+    [DataRow("12345678.9", "12.345.678,9")]
+    [DataRow("1234.56", "1.234,56")]
+    [DataRow("0.5", "0,5")]
+    [DataRow("-2500.75", "-2.500,75")]
+    public void InputNumber_FormatsAndRoundTripsWithTryParseCurrency(string rawAmount, string expectedFormatted)
+    {
+        decimal amount = decimal.Parse(rawAmount, CultureInfo.InvariantCulture);
+        string formatted = Formatters.InputNumber(amount);
+
+        Assert.AreEqual(expectedFormatted, formatted);
+        Assert.IsTrue(Formatters.TryParseCurrency(formatted, out decimal parsed));
+        Assert.AreEqual(amount, parsed);
+    }
 }

@@ -130,9 +130,9 @@ public sealed partial class WeeklyActivityChartControl : UserControl
     private void RenderDots(IReadOnlyList<DailyActivityItem> items, IReadOnlyList<Point2D> points)
     {
         WeeklyDotsCanvas.Children.Clear();
-        Brush? lineBrush = ResolveThemeBrush("ChartLineBrush");
-        Brush? mintBrush = ResolveThemeBrush("AccentMintBrush");
-        Brush? surfaceBrush = ResolveThemeBrush("SurfaceCardBrush");
+        Brush? lineBrush = ThemeBrushes.Find(this, "ChartLineBrush");
+        Brush? mintBrush = ThemeBrushes.Find(this, "AccentMintBrush");
+        Brush? surfaceBrush = ThemeBrushes.Find(this, "SurfaceCardBrush");
 
         for (int i = 0; i < items.Count; i++)
         {
@@ -163,23 +163,4 @@ public sealed partial class WeeklyActivityChartControl : UserControl
     }
 
     private static Point ToPoint(Point2D pt) => new(pt.X, pt.Y);
-
-    private Brush? ResolveThemeBrush(string key)
-    {
-        string themeKey = ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        foreach (var dict in Application.Current.Resources.MergedDictionaries)
-        {
-            if (dict.ThemeDictionaries.TryGetValue(themeKey, out object? themeDictObj) &&
-                themeDictObj is ResourceDictionary themeDict &&
-                themeDict.TryGetValue(key, out object? val) &&
-                val is Brush brush)
-            {
-                return brush;
-            }
-        }
-
-        return Application.Current.Resources.TryGetValue(key, out object? fallback) && fallback is Brush fb
-            ? fb
-            : null;
-    }
 }

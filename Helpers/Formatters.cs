@@ -4,6 +4,14 @@ namespace AtomFinance.WinUI.Helpers;
 
 public static class Formatters
 {
+    private static readonly NumberFormatInfo VndNumberFormat = new()
+    {
+        NumberGroupSeparator = ".",
+        NumberDecimalSeparator = ",",
+        NumberGroupSizes = [3],
+        NegativeSign = "-"
+    };
+
     public static string Currency(decimal amount, string currency = "VND")
     {
         if (string.Equals(currency, "USD", StringComparison.OrdinalIgnoreCase))
@@ -11,6 +19,9 @@ public static class Formatters
 
         return $"{amount:N0} đ";
     }
+
+    public static string InputNumber(decimal amount) =>
+        amount.ToString("#,##0.############################", VndNumberFormat);
 
     public static string CompactCurrency(decimal amount)
     {

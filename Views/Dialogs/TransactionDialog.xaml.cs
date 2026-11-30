@@ -42,7 +42,7 @@ public sealed partial class TransactionDialog : ContentDialog
             _ => 0
         };
         DatePicker.Date = existing != null ? new DateTimeOffset(existing.TransactionDate) : DateTimeOffset.Now;
-        AmountBox.Text = existing != null ? existing.Amount.ToString("N0") : string.Empty;
+        AmountBox.Text = existing != null ? Formatters.InputNumber(existing.Amount) : string.Empty;
         NoteBox.Text = existing?.Note ?? string.Empty;
 
         PopulateAccounts();
