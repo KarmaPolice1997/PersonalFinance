@@ -20,7 +20,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Models\NotificationItem.cs" Link="App\Models\NotificationItem.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Models\Tone.cs" Link="App\Models\Tone.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Models\Transaction.cs" Link="App\Models\Transaction.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Data\SqliteDatabase.cs" Link="App\Data\SqliteDatabase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Data\SqliteDatabase*.cs" Link="App\Data\%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Services\IFinanceService.cs" Link="App\Services\IFinanceService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Services\FinanceService.cs" Link="App\Services\FinanceService.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)..\src\PersonalFinance\Helpers\ChartGeometry.cs" Link="App\Helpers\ChartGeometry.cs" />
