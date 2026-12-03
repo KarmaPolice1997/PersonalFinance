@@ -1,0 +1,37 @@
+<ContentDialog
+    x:Class="AtomFinance.WinUI.Views.Dialogs.AccountDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    CloseButtonText="Hủy"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnPrimaryButtonClick">
+    <StackPanel Spacing="12" Width="340">
+        <TextBox x:Name="NameBox"
+                 Header="Tên tài khoản / Ví / Thẻ"
+                 PlaceholderText="Ví dụ: MB Bank, Tiền mặt"/>
+
+        <ComboBox x:Name="TypeCombo"
+                  Header="Loại tài khoản"
+                  HorizontalAlignment="Stretch">
+            <x:String>Tiền mặt (Cash)</x:String>
+            <x:String>Ngân hàng (Bank)</x:String>
+            <x:String>Thẻ tín dụng (Credit Card)</x:String>
+            <x:String>Ví điện tử (E-Wallet)</x:String>
+            <x:String>Sổ tiết kiệm (Savings)</x:String>
+        </ComboBox>
+
+        <TextBox x:Name="BalanceBox"
+                 Header="Số dư ban đầu (VND)"
+                 PlaceholderText="0"/>
+
+        <TextBox x:Name="DescriptionBox"
+                 Header="Ghi chú"
+                 PlaceholderText="Tài khoản chi tiêu chính"/>
+
+        <TextBlock x:Name="ErrorText"
+                   Foreground="{ThemeResource AccentRedTextBrush}"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   Visibility="Collapsed"/>
+    </StackPanel>
+</ContentDialog>

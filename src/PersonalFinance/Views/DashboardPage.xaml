@@ -1,0 +1,124 @@
+<Page
+    x:Class="AtomFinance.WinUI.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:dashboard="using:AtomFinance.WinUI.Views.Dashboard"
+    NavigationCacheMode="Required"
+    mc:Ignorable="d"
+    Background="{ThemeResource AppBackgroundBrush}">
+
+    <ScrollViewer x:Name="DashboardScroll"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Disabled"
+                  VerticalScrollMode="Disabled">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="MainRow" Height="*" />
+                <RowDefinition x:Name="CompactRightRow" Height="0" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="CenterColumn" Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="RightPanelColumn" Width="380" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Center Dashboard Area -->
+            <Grid x:Name="CenterDashboardGrid" Grid.Row="0" Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="76" />
+                    <RowDefinition x:Name="TopSectionRow" Height="252" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition x:Name="BottomSectionRow" Height="*" MinHeight="180" />
+                </Grid.RowDefinitions>
+
+                <!-- Top Header -->
+                <Border Grid.Row="0" BorderBrush="{ThemeResource BorderBrush}" BorderThickness="0,0,0,1" Padding="40,0">
+                    <Grid VerticalAlignment="Center" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="Tổng quan"
+                                   Style="{StaticResource PageTitleTextStyle}"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="Atom Financial Overview" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                            <Button Command="{x:Bind ViewModel.ResetLayoutCommand}"
+                                    Background="Transparent"
+                                    BorderBrush="{ThemeResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="8,5"
+                                    AutomationProperties.Name="Khôi phục bố cục mặc định"
+                                    ToolTipService.ToolTip="Khôi phục bố cục mặc định (hoặc double-click vào đường chia khung)">
+                                <FontIcon Glyph="&#xE72C;" FontSize="12" Foreground="{ThemeResource TextSecondaryBrush}"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Row 1: Balance Card + Weekly Activity Chart -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="BalanceColumn" Width="300" MinWidth="230" MaxWidth="440" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition x:Name="ChartColumn" Width="*" MinWidth="260" />
+                    </Grid.ColumnDefinitions>
+
+                    <dashboard:BalanceCardControl Grid.Column="0" ViewModel="{x:Bind ViewModel}" />
+
+                    <Border Grid.Column="1" Width="1" Background="{ThemeResource BorderBrush}" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                    <toolkit:GridSplitter x:Name="TopRowVerticalSplitter"
+                                          Grid.Column="1"
+                                          Width="7"
+                                          ResizeDirection="Columns"
+                                          ResizeBehavior="PreviousAndNext"
+                                          Background="Transparent"
+                                          ManipulationCompleted="OnTopRowSplitterCompleted"
+                                          DoubleTapped="OnTopRowSplitterDoubleTapped"
+                                          ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
+
+                    <dashboard:WeeklyActivityChartControl Grid.Column="2" ViewModel="{x:Bind ViewModel}" />
+                </Grid>
+
+                <Border Grid.Row="2" Height="1" Background="{ThemeResource BorderBrush}" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <toolkit:GridSplitter x:Name="CenterHorizontalSplitter"
+                                      Grid.Row="2"
+                                      Height="7"
+                                      ResizeDirection="Rows"
+                                      ResizeBehavior="PreviousAndNext"
+                                      Background="Transparent"
+                                      ManipulationCompleted="OnCenterHorizontalSplitterCompleted"
+                                      DoubleTapped="OnCenterHorizontalSplitterDoubleTapped"
+                                      ToolTipService.ToolTip="Kéo để chỉnh chiều cao • Double-click để đặt lại"/>
+
+                <!-- Row 2: Member Level & Financial Health Gauge -->
+                <ScrollViewer x:Name="BottomSectionScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <Grid Padding="40,24,40,28">
+                        <dashboard:BudgetGaugeCardControl ViewModel="{x:Bind ViewModel}" />
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <Border x:Name="MainVerticalDividerLine" Grid.Row="0" Grid.Column="1" Width="1" Background="{ThemeResource BorderBrush}" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+            <toolkit:GridSplitter x:Name="MainVerticalSplitter"
+                                  Grid.Row="0" Grid.Column="1"
+                                  Width="7"
+                                  ResizeDirection="Columns"
+                                  ResizeBehavior="PreviousAndNext"
+                                  Background="Transparent"
+                                  ManipulationCompleted="OnMainVerticalSplitterCompleted"
+                                  DoubleTapped="OnMainVerticalSplitterDoubleTapped"
+                                  ToolTipService.ToolTip="Kéo để chỉnh độ rộng • Double-click để đặt lại"/>
+
+            <!-- Right Activity Panel -->
+            <dashboard:RecentActivityPanelControl x:Name="RightPanelControl"
+                                                  Grid.Row="0" Grid.Column="2"
+                                                  ViewModel="{x:Bind ViewModel}" />
+        </Grid>
+    </ScrollViewer>
+</Page>

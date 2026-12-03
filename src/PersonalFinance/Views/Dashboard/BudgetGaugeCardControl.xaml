@@ -1,0 +1,115 @@
+<UserControl
+    x:Class="AtomFinance.WinUI.Views.Dashboard.BudgetGaugeCardControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:helpers="using:AtomFinance.WinUI.Helpers">
+
+    <Border x:Name="GaugeCardBorder"
+            Style="{StaticResource CardBorderStyle}"
+            CornerRadius="20"
+            Padding="32,24"
+            VerticalAlignment="Center">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Info -->
+            <StackPanel x:Name="GaugeInfoPanel" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Spacing="16">
+                <TextBlock Text="Cấp độ tài chính cá nhân"
+                           FontSize="16" FontWeight="Bold"
+                           Foreground="{ThemeResource TextPrimaryBrush}"
+                           TextWrapping="Wrap"/>
+
+                <Grid Margin="0,4,0,0" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="Trạng thái chi tiêu tháng"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="{x:Bind ViewModel.MemberLevel, Mode=OneWay}"
+                                   FontSize="18" FontWeight="Bold"
+                                   helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                        <TextBlock Text="Đã chi / Ngân sách tháng"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right"/>
+                        <TextBlock FontSize="15"
+                                   Margin="0,2,0,0"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Right">
+                            <Run Text="{x:Bind ViewModel.SpentAmountText, Mode=OneWay}" FontWeight="Bold" Foreground="{ThemeResource TextPrimaryBrush}"/>
+                            <Run Text="{x:Bind ViewModel.SpentTargetText, Mode=OneWay}" Foreground="{ThemeResource TextSecondaryBrush}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Dynamic Budget Insights Banner -->
+                <Border helpers:ToneStyle.BadgeBackgroundTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                        helpers:ToneStyle.BorderTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                        CornerRadius="14" Padding="20,12"
+                        BorderThickness="1">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0"
+                                  Glyph="{x:Bind ViewModel.BudgetInsightGlyph, Mode=OneWay}"
+                                  FontSize="16"
+                                  helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                                  VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1"
+                                   Text="{x:Bind ViewModel.BudgetInsightText, Mode=OneWay}"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   helpers:ToneStyle.TextTone="{x:Bind ViewModel.BudgetInsightTone, Mode=OneWay}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Right Semi-Circle Gauge -->
+            <Viewbox x:Name="GaugeVisualContainer"
+                     Grid.Row="0" Grid.Column="1"
+                     MaxWidth="220"
+                     Stretch="Uniform"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Margin="32,0,0,0">
+                <Grid Width="220" Height="130">
+                    <Path Stroke="{ThemeResource GaugeTrackBrush}" StrokeThickness="22"
+                          Data="M 20,110 A 85,85 0 0 1 190,110"/>
+                    <Path x:Name="GaugeHealthArc" Stroke="{ThemeResource AccentMintBrush}" StrokeThickness="22"/>
+                    <Path x:Name="GaugeTargetArc" Stroke="{ThemeResource AccentPurpleBrush}" StrokeThickness="22"/>
+
+                    <Border Width="60" Height="60" CornerRadius="30"
+                            Background="{ThemeResource DialCenterBrush}"
+                            BorderBrush="{ThemeResource BorderBrush}"
+                            BorderThickness="4"
+                            VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                        <Border Width="42" Height="42" CornerRadius="21" Background="{ThemeResource AccentPurpleBgBrush}">
+                            <FontIcon Glyph="&#xEC4A;" FontSize="18" Foreground="{ThemeResource AccentPurpleTextBrush}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Border>
+                </Grid>
+            </Viewbox>
+        </Grid>
+    </Border>
+</UserControl>

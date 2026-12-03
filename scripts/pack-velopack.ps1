@@ -8,7 +8,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$csproj = Join-Path $repoRoot "PersonalFinance.csproj"
+$projectDir = Join-Path $repoRoot "src\PersonalFinance"
+$csproj = Join-Path $projectDir "PersonalFinance.csproj"
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$projXml = Get-Content $csproj -Raw
@@ -33,7 +34,7 @@ $platform = switch ($Runtime.ToLowerInvariant()) {
 
 $publishDir = Join-Path $repoRoot "publish\$Runtime"
 $releaseDir = if ([System.IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $repoRoot $OutputDir }
-$iconPath = Join-Path $repoRoot "Assets\AppIcon.ico"
+$iconPath = Join-Path $projectDir "Assets\AppIcon.ico"
 
 if (Test-Path $publishDir) {
     Remove-Item -Recurse -Force $publishDir

@@ -38,8 +38,10 @@ jobs:
           if ($ver -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
             throw "Invalid SemVer version: '$ver'. Expected format like 2.0.0."
           }
+          $isPrerelease = ($ver -match '-').ToString().ToLowerInvariant()
           "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          Write-Host "Release version: $ver"
+          "IS_PRERELEASE=$isPrerelease" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Release version: $ver (prerelease: $isPrerelease)"
 
       - name: Run unit tests
         run: dotnet test PersonalFinance.slnx
@@ -49,22 +51,28 @@ jobs:
 
       - name: Download previous release for delta packages
         continue-on-error: true
-        run: >
-          vpk download github
-          --repoUrl "https://github.com/${{ github.repository }}"
-          --token "${{ secrets.GITHUB_TOKEN }}"
-          -o Releases
+        shell: pwsh
+        run: |
+          $preArgs = if ($env:IS_PRERELEASE -eq 'true') { @('--pre') } else { @() }
+          vpk download github `
+            --repoUrl "https://github.com/${{ github.repository }}" `
+            --token "${{ secrets.GITHUB_TOKEN }}" `
+            -o Releases `
+            @preArgs
 
       - name: Publish and pack Velopack installer
         shell: pwsh
         run: .\scripts\pack-velopack.ps1 -Version $env:VERSION
 
       - name: Upload and publish GitHub Release
-        run: >
-          vpk upload github
-          --repoUrl "https://github.com/${{ github.repository }}"
-          --token "${{ secrets.GITHUB_TOKEN }}"
-          -o Releases
-          --publish
-          --tag "v${{ env.VERSION }}"
-          --releaseName "Atom Finance v${{ env.VERSION }}"
+        shell: pwsh
+        run: |
+          $preArgs = if ($env:IS_PRERELEASE -eq 'true') { @('--pre') } else { @() }
+          vpk upload github `
+            --repoUrl "https://github.com/${{ github.repository }}" `
+            --token "${{ secrets.GITHUB_TOKEN }}" `
+            -o Releases `
+            --publish `
+            --tag "v${{ env.VERSION }}" `
+            --releaseName "Atom Finance v${{ env.VERSION }}" `
+            @preArgs
