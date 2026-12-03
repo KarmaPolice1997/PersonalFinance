@@ -1,16 +1,15 @@
 using AtomFinance.WinUI.Services;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Xunit;
 
 namespace PersonalFinance.Logic.Tests;
 
-[TestClass]
 public class UpdateServiceTests
 {
-    [TestMethod]
+    [Fact]
     public async Task RunDownloadLockedAsync_RejectsConcurrentDownloadAndResetsFlag()
     {
         var service = new UpdateService();
-        Assert.IsFalse(service.IsUpdating);
+        Assert.False(service.IsUpdating);
 
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -22,7 +21,7 @@ public class UpdateServiceTests
         });
 
         await entered.Task;
-        Assert.IsTrue(service.IsUpdating);
+        Assert.True(service.IsUpdating);
 
         bool concurrentExecuted = false;
         InvalidOperationException? ex = null;
@@ -39,11 +38,11 @@ public class UpdateServiceTests
             ex = caught;
         }
 
-        Assert.IsNotNull(ex);
-        Assert.IsFalse(concurrentExecuted);
+        Assert.NotNull(ex);
+        Assert.False(concurrentExecuted);
 
         release.SetResult();
         await first;
-        Assert.IsFalse(service.IsUpdating);
+        Assert.False(service.IsUpdating);
     }
 }

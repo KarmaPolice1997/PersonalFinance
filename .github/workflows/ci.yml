@@ -25,4 +25,4 @@ jobs:
         run: dotnet test PersonalFinance.slnx
 
       - name: Build WinUI app (x64)
-        run: dotnet build PersonalFinance.csproj -p:Platform=x64
+        run: dotnet build src/PersonalFinance/PersonalFinance.csproj -p:Platform=x64

@@ -1,12 +1,11 @@
 using AtomFinance.WinUI.Helpers;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Xunit;
 
 namespace PersonalFinance.Logic.Tests;
 
-[TestClass]
 public class ErrorLogTests
 {
-    [TestMethod]
+    [Fact]
     public void LogToFile_WhenExceedingMaxBytes_RotatesToDotOld()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"atomfinance_log_{Guid.NewGuid():N}");
@@ -16,20 +15,20 @@ public class ErrorLogTests
         try
         {
             ErrorLog.LogToFile(logPath, "First", new InvalidOperationException("Initial entry"), maxBytes: 200);
-            Assert.IsTrue(File.Exists(logPath));
-            Assert.IsFalse(File.Exists(oldPath));
+            Assert.True(File.Exists(logPath));
+            Assert.False(File.Exists(oldPath));
 
             // Pad above threshold on next log call
             ErrorLog.LogToFile(logPath, "Second", new InvalidOperationException(new string('A', 250)), maxBytes: 200);
-            Assert.IsFalse(File.Exists(oldPath));
+            Assert.False(File.Exists(oldPath));
 
             ErrorLog.LogToFile(logPath, "Third", new InvalidOperationException("After rotation"), maxBytes: 200);
-            Assert.IsTrue(File.Exists(oldPath));
-            Assert.IsTrue(File.Exists(logPath));
+            Assert.True(File.Exists(oldPath));
+            Assert.True(File.Exists(logPath));
 
             string currentContent = File.ReadAllText(logPath);
-            StringAssert.Contains(currentContent, "After rotation");
-            Assert.IsFalse(currentContent.Contains("Initial entry", StringComparison.Ordinal));
+            Assert.Contains("After rotation", currentContent, StringComparison.Ordinal);
+            Assert.DoesNotContain("Initial entry", currentContent, StringComparison.Ordinal);
         }
         finally
         {

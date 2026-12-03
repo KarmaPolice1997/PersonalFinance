@@ -1,48 +1,47 @@
 using AtomFinance.WinUI.Helpers;
 using AtomFinance.WinUI.Models;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Xunit;
 
 namespace PersonalFinance.Logic.Tests;
 
-[TestClass]
 public class DashboardBuildersTests
 {
-    [TestMethod]
+    [Fact]
     public void DashboardSummaryBuilder_HandlesPositiveNegativeAndZeroIncome()
     {
         var positive = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 50_000_000m, TotalIncome = 10_000_000m, TotalExpense = 4_000_000m },
             15_000_000m);
-        Assert.AreEqual("+60.0% tháng này", positive.GrowthText);
-        Assert.AreEqual("50.000.000đ", positive.TotalBalanceText);
-        Assert.AreEqual("4Mđ", positive.SpentAmountText);
-        Assert.AreEqual("/ 15Mđ", positive.SpentTargetText);
-        Assert.AreEqual(Tone.Positive, positive.GrowthTone);
-        Assert.AreEqual(Tone.Positive, positive.BudgetInsightTone);
-        Assert.IsTrue(positive.MemberLevel.StartsWith("Chi tiêu hợp lý"));
+        Assert.Equal("+60.0% tháng này", positive.GrowthText);
+        Assert.Equal("50.000.000đ", positive.TotalBalanceText);
+        Assert.Equal("4Mđ", positive.SpentAmountText);
+        Assert.Equal("/ 15Mđ", positive.SpentTargetText);
+        Assert.Equal(Tone.Positive, positive.GrowthTone);
+        Assert.Equal(Tone.Positive, positive.BudgetInsightTone);
+        Assert.StartsWith("Chi tiêu hợp lý", positive.MemberLevel);
 
         var expenseOnly = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 10_000_000m, TotalIncome = 0m, TotalExpense = 5_020_000m },
             10_000_000m);
-        Assert.AreEqual("-5.02M tháng này", expenseOnly.GrowthText);
-        Assert.AreEqual("5.02Mđ", expenseOnly.SpentAmountText);
-        Assert.AreEqual(Tone.Negative, expenseOnly.GrowthTone);
-        Assert.IsTrue(expenseOnly.MemberLevel.StartsWith("Chi tiêu hợp lý"));
+        Assert.Equal("-5.02M tháng này", expenseOnly.GrowthText);
+        Assert.Equal("5.02Mđ", expenseOnly.SpentAmountText);
+        Assert.Equal(Tone.Negative, expenseOnly.GrowthTone);
+        Assert.StartsWith("Chi tiêu hợp lý", expenseOnly.MemberLevel);
 
         var nearLimit = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 10_000_000m, TotalIncome = 0m, TotalExpense = 9_500_000m },
             10_000_000m);
-        Assert.AreEqual(Tone.Negative, nearLimit.BudgetInsightTone);
-        Assert.IsTrue(nearLimit.MemberLevel.StartsWith("Sắp chạm hạn mức"));
+        Assert.Equal(Tone.Negative, nearLimit.BudgetInsightTone);
+        Assert.StartsWith("Sắp chạm hạn mức", nearLimit.MemberLevel);
 
         var zero = DashboardSummaryBuilder.Build(
             new FinancialSummary { TotalAssets = 0m, TotalIncome = 0m, TotalExpense = 0m },
             15_000_000m);
-        Assert.AreEqual("0.0% tháng này", zero.GrowthText);
-        Assert.AreEqual(Tone.Positive, zero.GrowthTone);
+        Assert.Equal("0.0% tháng này", zero.GrowthText);
+        Assert.Equal(Tone.Positive, zero.GrowthTone);
     }
 
-    [TestMethod]
+    [Fact]
     public void WeeklyActivityBuilder_BuildsSevenDayWindowWithMaxNormalization()
     {
         var today = new DateTime(2026, 11, 30);
@@ -55,16 +54,16 @@ public class DashboardBuildersTests
 
         var result = WeeklyActivityBuilder.Build(txs, today, 128);
 
-        Assert.AreEqual(7, result.Days.Count);
-        Assert.AreEqual(1_500_000m, result.WeekTotal);
-        Assert.IsTrue(result.Days[6].IsToday);
-        Assert.AreEqual(1.0, result.Days[4].NormalizedValue, 0.001);
-        Assert.AreEqual(0.5, result.Days[6].NormalizedValue, 0.001);
-        Assert.AreEqual(100.0, result.Days[4].BarHeight, 0.001);
-        Assert.IsTrue(result.DefaultTooltipText.StartsWith("Hôm nay:"));
+        Assert.Equal(7, result.Days.Count);
+        Assert.Equal(1_500_000m, result.WeekTotal);
+        Assert.True(result.Days[6].IsToday);
+        Assert.Equal(1.0, result.Days[4].NormalizedValue, tolerance: 0.001);
+        Assert.Equal(0.5, result.Days[6].NormalizedValue, tolerance: 0.001);
+        Assert.Equal(100.0, result.Days[4].BarHeight, tolerance: 0.001);
+        Assert.StartsWith("Hôm nay:", result.DefaultTooltipText);
     }
 
-    [TestMethod]
+    [Fact]
     public void NotificationBuilder_CreatesBudgetLowBalanceWeeklyAndLatestNotifications()
     {
         Account[] accounts =
@@ -76,12 +75,12 @@ public class DashboardBuildersTests
 
         var items = NotificationBuilder.Build(13_000_000m, 15_000_000m, 13.0 / 15.0, 2_000_000m, accounts, latest);
 
-        Assert.AreEqual(4, items.Count);
-        Assert.AreEqual(Tone.Negative, items[0].Tone);
-        Assert.AreEqual(Tone.Warning, items[1].Tone);
-        Assert.AreEqual("Số dư thấp: Ví cạn", items[1].Title);
-        Assert.AreEqual(Tone.Info, items[2].Tone);
-        Assert.AreEqual(Tone.Negative, items[3].Tone);
-        Assert.AreEqual("Cà phê sáng", items[3].Title);
+        Assert.Equal(4, items.Count);
+        Assert.Equal(Tone.Negative, items[0].Tone);
+        Assert.Equal(Tone.Warning, items[1].Tone);
+        Assert.Equal("Số dư thấp: Ví cạn", items[1].Title);
+        Assert.Equal(Tone.Info, items[2].Tone);
+        Assert.Equal(Tone.Negative, items[3].Tone);
+        Assert.Equal("Cà phê sáng", items[3].Title);
     }
 }

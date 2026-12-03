@@ -1,10 +1,9 @@
 using System.Globalization;
 using System.Xml.Linq;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Xunit;
 
 namespace PersonalFinance.Logic.Tests;
 
-[TestClass]
 public class ThemeContrastTests
 {
     private static readonly string[] BackgroundKeys =
@@ -14,11 +13,11 @@ public class ThemeContrastTests
         "SurfaceAltBrush"
     ];
 
-    [TestMethod]
+    [Fact]
     public void TextAndAccentTextBrushes_MeetWcagAaContrast_InDarkAndLightThemes()
     {
         string path = Path.Combine(AppContext.BaseDirectory, "Themes", "Colors.xaml");
-        Assert.IsTrue(File.Exists(path), $"Colors.xaml not copied to test output: {path}");
+        Assert.True(File.Exists(path), $"Colors.xaml not copied to test output: {path}");
 
         XDocument doc = XDocument.Load(path);
         XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -33,8 +32,8 @@ public class ThemeContrastTests
                         b => b.Attribute(xNs + "Key")!.Value,
                         b => b.Attribute("Color")!.Value));
 
-        Assert.IsTrue(dictionaries.ContainsKey("Default"), "Missing Dark ('Default') theme dictionary.");
-        Assert.IsTrue(dictionaries.ContainsKey("Light"), "Missing Light theme dictionary.");
+        Assert.True(dictionaries.ContainsKey("Default"), "Missing Dark ('Default') theme dictionary.");
+        Assert.True(dictionaries.ContainsKey("Light"), "Missing Light theme dictionary.");
 
         foreach (string theme in new[] { "Default", "Light" })
         {
@@ -74,7 +73,7 @@ public class ThemeContrastTests
         string backgroundKey)
     {
         double ratio = ComputeContrastRatio(colors[foregroundKey], colors[backgroundKey]);
-        Assert.IsTrue(
+        Assert.True(
             ratio >= 4.5,
             $"[{theme}] {foregroundKey} ({colors[foregroundKey]}) on {backgroundKey} ({colors[backgroundKey]}) contrast {ratio:F2}:1 is below 4.5:1.");
     }

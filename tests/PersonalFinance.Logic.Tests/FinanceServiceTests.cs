@@ -1,25 +1,24 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PersonalFinance.Tests.Shared;
+using Xunit;
 
 namespace PersonalFinance.Logic.Tests;
 
-[TestClass]
 public class FinanceServiceTests
 {
-    [TestMethod]
+    [Fact]
     public void GetSummary_OnCleanEmptyDatabase_ReturnsAllZeros()
     {
         using var testDb = new TestDatabase();
 
         var summary = testDb.Service.GetSummary();
 
-        Assert.IsEmpty(testDb.Service.GetAllAccounts());
-        Assert.AreEqual(0m, summary.TotalAssets);
-        Assert.AreEqual(0m, summary.TotalIncome);
-        Assert.AreEqual(0m, summary.TotalExpense);
+        Assert.Empty(testDb.Service.GetAllAccounts());
+        Assert.Equal(0m, summary.TotalAssets);
+        Assert.Equal(0m, summary.TotalIncome);
+        Assert.Equal(0m, summary.TotalExpense);
     }
 
-    [TestMethod]
+    [Fact]
     public void GetSummary_TotalAssetsEqualsSumOfAccountCurrentBalances()
     {
         using var testDb = new TestDatabase(seedDemoData: true);
@@ -27,8 +26,8 @@ public class FinanceServiceTests
         var accounts = testDb.Service.GetAllAccounts();
         var summary = testDb.Service.GetSummary();
 
-        Assert.IsTrue(accounts.Count > 0);
-        Assert.IsTrue(summary.TotalAssets > 0m);
-        Assert.AreEqual(accounts.Sum(a => a.CurrentBalance), summary.TotalAssets);
+        Assert.True(accounts.Count > 0);
+        Assert.True(summary.TotalAssets > 0m);
+        Assert.Equal(accounts.Sum(a => a.CurrentBalance), summary.TotalAssets);
     }
 }
