@@ -22,6 +22,7 @@
     <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <SatelliteResourceLanguages>vi-VN;en-US</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

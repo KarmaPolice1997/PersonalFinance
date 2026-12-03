@@ -10,18 +10,24 @@ packages/
 .vscode/
 .idea/
 
-## App Local Data
+## App Local Data & Test
 finance_data.json
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
 *.bak
 *.zip
 _backup/
+TestResults/
 
 ## Local planning notes
 /PLAN.md
 /llm_chat.md
-/BAO_CAO_MOI_TRUONG_LTTQ (mới).docx
+/REFACTOR_PLAN.md
+/handoff.md
+/text.md
+*.docx
 
 ## Velopack / Publish outputs
 publish/
